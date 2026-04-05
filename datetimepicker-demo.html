@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bootstrap DateTimePicker 示例</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@3.4.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/eonasdan-bootstrap-datetimepicker@4.17.42/build/css/bootstrap-datetimepicker.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            padding: 30px;
+            background-color: #f5f5f5;
+        }
+        .example-container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .example-container h3 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: #333;
+            border-bottom: 2px solid #337ab7;
+            padding-bottom: 10px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .result-display {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 4px;
+            min-height: 40px;
+        }
+        
+        .info-note {
+            margin-top: 10px;
+            padding: 8px 12px;
+            background-color: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="page-header">Bootstrap DateTimePicker 示例</h1>
+        
+        <!-- 1. 基础日期选择 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>1. 基础日期选择</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="date-picker">选择日期：</label>
+                                <div class="input-group date" id="date-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期：</strong> <span id="date-result">未选择</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 2. 日期时间选择 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>2. 日期时间选择</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="datetime-picker">选择日期时间：</label>
+                                <div class="input-group date" id="datetime-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期时间：</strong> <span id="datetime-result">未选择</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 3. 时间选择 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>3. 时间选择</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="time-picker">选择时间：</label>
+                                <div class="input-group date" id="time-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-time"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的时间：</strong> <span id="time-result">未选择</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 4. 日期范围限制 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>4. 日期范围限制</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="range-picker">选择日期：</label>
+                                <div class="input-group date" id="range-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期：</strong> <span id="range-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 只能选择最近7天到未来7天的日期
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 5. 中文本地化 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>5. 中文本地化</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="locale-picker">选择日期：</label>
+                                <div class="input-group date" id="locale-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期：</strong> <span id="locale-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 中文显示格式，包括月份名称和日期格式
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 6. 内联模式 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>6. 内联模式</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="inline-picker">选择日期：</label>
+                                <div id="inline-picker"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期：</strong> <span id="inline-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 日历直接嵌入页面，无需点击输入框
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 7. 日期时间段选择 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>7. 日期时间段选择</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="start-date">开始日期：</label>
+                                <div class="input-group date" id="start-date">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="end-date">结束日期：</label>
+                                <div class="input-group date" id="end-date">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期范围：</strong> <span id="range-period-result">未选择</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 8. 包含时间的日期段选择 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>8. 包含时间的日期段选择</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="start-datetime">开始日期时间：</label>
+                                <div class="input-group date" id="start-datetime">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="end-datetime">结束日期时间：</label>
+                                <div class="input-group date" id="end-datetime">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期时间范围：</strong> <span id="datetime-range-result">未选择</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 9. 禁用周末和特定日期 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>9. 禁用周末和特定日期</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="disabled-days-picker">选择日期：</label>
+                                <div class="input-group date" id="disabled-days-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期：</strong> <span id="disabled-days-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 周六日和特定日期（2026-04-05、2026-04-10）已被禁用
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 10. 显示周数和月份年份选择 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>10. 显示周数和月份年份选择</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="week-numbers-picker">选择日期：</label>
+                                <div class="input-group date" id="week-numbers-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期：</strong> <span id="week-numbers-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 显示周数，默认以月份视图打开
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 11. 自定义图标 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>11. 自定义图标</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="custom-icons-picker">选择日期时间：</label>
+                                <div class="input-group date" id="custom-icons-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期时间：</strong> <span id="custom-icons-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 使用Font Awesome图标
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 12. 只读模式 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>12. 只读模式</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="readonly-picker">选择日期时间：</label>
+                                <div class="input-group date" id="readonly-picker">
+                                    <input type="text" class="form-control" readonly />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期时间：</strong> <span id="readonly-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 输入框为只读，可通过点击日历图标选择日期
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 13. 步进时间配置 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>13. 步进时间配置</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="stepping-picker">选择日期时间：</label>
+                                <div class="input-group date" id="stepping-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期时间：</strong> <span id="stepping-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 时间选择以15分钟为步进单位
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 14. 禁用时间范围 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>14. 禁用时间范围</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="disabled-time-picker">选择时间：</label>
+                                <div class="input-group date" id="disabled-time-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-time"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的时间：</strong> <span id="disabled-time-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 禁用了12:00-13:00和18:00-19:00的时间范围
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 15. 多格式支持 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>15. 多格式支持</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="multiple-formats-picker">选择日期：</label>
+                                <div class="input-group date" id="multiple-formats-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期：</strong> <span id="multiple-formats-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 支持多种日期格式输入：YYYY-MM-DD、YYYY/MM/DD、DD/MM/YYYY
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 16. 自动关闭和侧边栏模式 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>16. 自动关闭和侧边栏模式</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="sidebar-picker">选择日期时间：</label>
+                                <div class="input-group date" id="sidebar-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期时间：</strong> <span id="sidebar-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 侧边栏模式显示日期和时间选择器，选择后自动关闭
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 17. 自定义工具提示 -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="example-container">
+                    <h3>17. 自定义工具提示</h3>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="tooltips-picker">选择日期：</label>
+                                <div class="input-group date" id="tooltips-picker">
+                                    <input type="text" class="form-control" />
+                                    <span class="input-group-addon">
+                                        <span class="glyphicon glyphicon-calendar"></span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="result-display">
+                        <strong>选择的日期：</strong> <span id="tooltips-result">未选择</span>
+                    </div>
+                    <div class="info-note">
+                        <strong>说明：</strong> 自定义了中文工具提示文本
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/jquery@1.12.4/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@3.4.1/dist/js/bootstrap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/min/moment.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/locale/zh-cn.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/eonasdan-bootstrap-datetimepicker@4.17.42/build/js/bootstrap-datetimepicker.min.js"></script>
+    
+    <script type="text/javascript">
+        $(function () {
+            console.log('DOM ready');
+            
+            // 1. 基础日期选择
+            $('#date-picker').datetimepicker({
+                format: 'YYYY-MM-DD',
+                locale: 'zh-cn'
+            });
+            $('#date-picker').on('dp.change', function (e) {
+                $('#date-result').text(e.date ? e.date.format('YYYY-MM-DD') : '未选择');
+            });
+            
+            // 2. 日期时间选择
+            $('#datetime-picker').datetimepicker({
+                format: 'YYYY-MM-DD HH:mm:ss',
+                locale: 'zh-cn',
+                sideBySide: true
+            });
+            $('#datetime-picker').on('dp.change', function (e) {
+                $('#datetime-result').text(e.date ? e.date.format('YYYY-MM-DD HH:mm:ss') : '未选择');
+            });
+            
+            // 3. 时间选择
+            $('#time-picker').datetimepicker({
+                format: 'HH:mm',
+                locale: 'zh-cn'
+            });
+            $('#time-picker').on('dp.change', function (e) {
+                $('#time-result').text(e.date ? e.date.format('HH:mm') : '未选择');
+            });
+            
+            // 4. 日期范围限制
+            $('#range-picker').datetimepicker({
+                format: 'YYYY-MM-DD',
+                locale: 'zh-cn',
+                minDate: moment().subtract(7, 'days'),
+                maxDate: moment().add(7, 'days')
+            });
+            $('#range-picker').on('dp.change', function (e) {
+                $('#range-result').text(e.date ? e.date.format('YYYY-MM-DD') : '未选择');
+            });
+            
+            // 5. 中文本地化
+            $('#locale-picker').datetimepicker({
+                format: 'YYYY年MM月DD日',
+                locale: 'zh-cn',
+                dayViewHeaderFormat: 'YYYY年 MMMM'
+            });
+            $('#locale-picker').on('dp.change', function (e) {
+                $('#locale-result').text(e.date ? e.date.format('YYYY年MM月DD日') : '未选择');
+            });
+            
+            // 6. 内联模式
+            $('#inline-picker').datetimepicker({
+                inline: true,
+                format: 'YYYY-MM-DD',
+                locale: 'zh-cn'
+            });
+            $('#inline-picker').on('dp.change', function (e) {
+                $('#inline-result').text(e.date ? e.date.format('YYYY-MM-DD') : '未选择');
+            });
+            
+            // 7. 日期时间段选择
+            var startDatePicker = $('#start-date').datetimepicker({
+                format: 'YYYY-MM-DD',
+                locale: 'zh-cn'
+            });
+            var endDatePicker = $('#end-date').datetimepicker({
+                format: 'YYYY-MM-DD',
+                locale: 'zh-cn',
+                useCurrent: false
+            });
+            
+            $('#start-date').on('dp.change', function (e) {
+                $('#end-date').data('DateTimePicker').minDate(e.date);
+                updateRangeResult();
+            });
+            $('#end-date').on('dp.change', function (e) {
+                $('#start-date').data('DateTimePicker').maxDate(e.date);
+                updateRangeResult();
+            });
+            
+            function updateRangeResult() {
+                var start = $('#start-date').data('DateTimePicker').date();
+                var end = $('#end-date').data('DateTimePicker').date();
+                if (start && end) {
+                    var days = end.diff(start, 'days');
+                    $('#range-period-result').text(
+                        start.format('YYYY-MM-DD') + ' 至 ' + end.format('YYYY-MM-DD') + 
+                        '（共 ' + days + ' 天）'
+                    );
+                } else if (start) {
+                    $('#range-period-result').text('开始：' + start.format('YYYY-MM-DD'));
+                } else if (end) {
+                    $('#range-period-result').text('结束：' + end.format('YYYY-MM-DD'));
+                } else {
+                    $('#range-period-result').text('未选择');
+                }
+            }
+            
+            // 8. 包含时间的日期段选择
+            var startDateTimePicker = $('#start-datetime').datetimepicker({
+                format: 'YYYY-MM-DD HH:mm:ss',
+                locale: 'zh-cn'
+            });
+            var endDateTimePicker = $('#end-datetime').datetimepicker({
+                format: 'YYYY-MM-DD HH:mm:ss',
+                locale: 'zh-cn',
+                useCurrent: false
+            });
+            
+            $('#start-datetime').on('dp.change', function (e) {
+                $('#end-datetime').data('DateTimePicker').minDate(e.date);
+                updateDateTimeRangeResult();
+            });
+            $('#end-datetime').on('dp.change', function (e) {
+                $('#start-datetime').data('DateTimePicker').maxDate(e.date);
+                updateDateTimeRangeResult();
+            });
+            
+            function updateDateTimeRangeResult() {
+                var start = $('#start-datetime').data('DateTimePicker').date();
+                var end = $('#end-datetime').data('DateTimePicker').date();
+                if (start && end) {
+                    var seconds = end.diff(start, 'seconds');
+                    var hours = Math.floor(seconds / 3600);
+                    var minutes = Math.floor((seconds % 3600) / 60);
+                    var duration = '';
+                    if (hours > 0) duration += hours + '小时';
+                    if (minutes > 0) duration += minutes + '分钟';
+                    if (duration === '') duration = '不到1分钟';
+                    
+                    $('#datetime-range-result').text(
+                        start.format('YYYY-MM-DD HH:mm:ss') + ' 至 ' + end.format('YYYY-MM-DD HH:mm:ss') + 
+                        '（共 ' + duration + '）'
+                    );
+                } else if (start) {
+                    $('#datetime-range-result').text('开始：' + start.format('YYYY-MM-DD HH:mm:ss'));
+                } else if (end) {
+                    $('#datetime-range-result').text('结束：' + end.format('YYYY-MM-DD HH:mm:ss'));
+                } else {
+                    $('#datetime-range-result').text('未选择');
+                }
+            }
+            
+            // 9. 禁用周末和特定日期
+            $('#disabled-days-picker').datetimepicker({
+                format: 'YYYY-MM-DD',
+                locale: 'zh-cn',
+                daysOfWeekDisabled: [0, 6],
+                disabledDates: [
+                    moment('2026-04-05'),
+                    moment('2026-04-10')
+                ]
+            });
+            $('#disabled-days-picker').on('dp.change', function (e) {
+                $('#disabled-days-result').text(e.date ? e.date.format('YYYY-MM-DD') : '未选择');
+            });
+            
+            // 10. 显示周数和月份年份选择
+            $('#week-numbers-picker').datetimepicker({
+                format: 'YYYY-MM-DD',
+                locale: 'zh-cn',
+                calendarWeeks: true,
+                viewMode: 'months'
+            });
+            $('#week-numbers-picker').on('dp.change', function (e) {
+                $('#week-numbers-result').text(e.date ? e.date.format('YYYY-MM-DD') : '未选择');
+            });
+            
+            // 11. 自定义图标
+            $('#custom-icons-picker').datetimepicker({
+                format: 'YYYY-MM-DD HH:mm',
+                locale: 'zh-cn',
+                icons: {
+                    time: 'fa fa-clock-o',
+                    date: 'fa fa-calendar',
+                    up: 'fa fa-arrow-up',
+                    down: 'fa fa-arrow-down',
+                    previous: 'fa fa-arrow-left',
+                    next: 'fa fa-arrow-right',
+                    today: 'fa fa-crosshairs',
+                    clear: 'fa fa-trash',
+                    close: 'fa fa-times'
+                }
+            });
+            $('#custom-icons-picker').on('dp.change', function (e) {
+                $('#custom-icons-result').text(e.date ? e.date.format('YYYY-MM-DD HH:mm') : '未选择');
+            });
+            
+            // 12. 只读模式
+            $('#readonly-picker').datetimepicker({
+                format: 'YYYY-MM-DD HH:mm:ss',
+                locale: 'zh-cn',
+                allowInputToggle: true,
+                ignoreReadonly: true
+            });
+            $('#readonly-picker').on('dp.change', function (e) {
+                $('#readonly-result').text(e.date ? e.date.format('YYYY-MM-DD HH:mm:ss') : '未选择');
+            });
+            
+            // 13. 步进时间配置
+            $('#stepping-picker').datetimepicker({
+                format: 'YYYY-MM-DD HH:mm:ss',
+                locale: 'zh-cn',
+                stepping: 15
+            });
+            $('#stepping-picker').on('dp.change', function (e) {
+                $('#stepping-result').text(e.date ? e.date.format('YYYY-MM-DD HH:mm:ss') : '未选择');
+            });
+            
+            // 14. 禁用时间范围
+            $('#disabled-time-picker').datetimepicker({
+                format: 'HH:mm',
+                locale: 'zh-cn',
+                disabledTimeIntervals: [
+                    [moment('12:00', 'HH:mm'), moment('13:00', 'HH:mm')],
+                    [moment('18:00', 'HH:mm'), moment('19:00', 'HH:mm')]
+                ]
+            });
+            $('#disabled-time-picker').on('dp.change', function (e) {
+                $('#disabled-time-result').text(e.date ? e.date.format('HH:mm') : '未选择');
+            });
+            
+            // 15. 多格式支持
+            $('#multiple-formats-picker').datetimepicker({
+                format: 'YYYY-MM-DD',
+                extraFormats: ['YYYY/MM/DD', 'DD/MM/YYYY'],
+                locale: 'zh-cn'
+            });
+            $('#multiple-formats-picker').on('dp.change', function (e) {
+                $('#multiple-formats-result').text(e.date ? e.date.format('YYYY-MM-DD') : '未选择');
+            });
+            
+            // 16. 自动关闭和侧边栏模式
+            $('#sidebar-picker').datetimepicker({
+                format: 'YYYY-MM-DD HH:mm',
+                locale: 'zh-cn',
+                sideBySide: true,
+                autoClose: true
+            });
+            $('#sidebar-picker').on('dp.change', function (e) {
+                $('#sidebar-result').text(e.date ? e.date.format('YYYY-MM-DD HH:mm') : '未选择');
+            });
+            
+            // 17. 自定义工具提示
+            $('#tooltips-picker').datetimepicker({
+                format: 'YYYY-MM-DD',
+                locale: 'zh-cn',
+                tooltips: {
+                    today: '选择今天',
+                    clear: '清空选择',
+                    close: '关闭选择器',
+                    selectMonth: '选择月份',
+                    prevMonth: '上个月',
+                    nextMonth: '下个月',
+                    selectYear: '选择年份',
+                    prevYear: '上一年',
+                    nextYear: '下一年',
+                    selectDecade: '选择十年',
+                    prevDecade: '上十年',
+                    nextDecade: '下十年',
+                    prevCentury: '上世纪',
+                    nextCentury: '下世纪'
+                }
+            });
+            $('#tooltips-picker').on('dp.change', function (e) {
+                $('#tooltips-result').text(e.date ? e.date.format('YYYY-MM-DD') : '未选择');
+            });
+            
+            console.log('DateTimePicker initialized');
+        });
+    </script>
+</body>
+</html>

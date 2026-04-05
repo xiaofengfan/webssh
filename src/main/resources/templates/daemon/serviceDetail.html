@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>服务详情</title>
+    <link rel="stylesheet" href="/webjars/bootstrap/5.2.3/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/webjars/datatables/1.13.4/css/dataTables.bootstrap5.min.css">
+    <script src="/webjars/jquery/3.6.4/jquery.min.js"></script>
+    <script src="/webjars/bootstrap/5.2.3/js/bootstrap.bundle.min.js"></script>
+    <script src="/webjars/datatables/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script src="/webjars/datatables/1.13.4/js/dataTables.bootstrap5.min.js"></script>
+    <script src="/webjars/echarts/4.3.0/echarts.min.js"></script>
+    <style>
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        .status-running {
+            background-color: #d1e7dd;
+            color: #0f5132;
+        }
+        .status-error {
+            background-color: #f8d7da;
+            color: #842029;
+        }
+        .status-stopped {
+            background-color: #f3f4f6;
+            color: #4b5563;
+        }
+        .result-success {
+            color: #10b981;
+        }
+        .result-failure {
+            color: #ef4444;
+        }
+        .result-timeout {
+            color: #f59e0b;
+        }
+        .tab-content {
+            padding-top: 20px;
+        }
+        .chart-container {
+            height: 400px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <h1 class="mb-4">服务详情: <span th:text="${service.name}"></span></h1>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5 class="card-title">基本信息</h5>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <span class="status-badge" th:classappend="${service.status == 'running' ? 'status-running' : service.status == 'error' ? 'status-error' : 'status-stopped'}"
+                              th:text="${service.status == 'running' ? '运行中' : service.status == 'error' ? '异常' : '已停止'}">
+                        </span>
+                        <button class="btn btn-sm btn-warning ms-2" th:attr="onclick=restartService([[${service.id}]])">重启服务</button>
+                        <button class="btn btn-sm btn-primary ms-2" th:attr="onclick=executeMonitor([[${service.id}]])">执行监测</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-3">应用类型</dt>
+                            <dd class="col-sm-9" th:text="${service.type}"></dd>
+                            <dt class="col-sm-3">服务器</dt>
+                            <dd class="col-sm-9" th:text="${service.server.name}"></dd>
+                            <dt class="col-sm-3">负责人</dt>
+                            <dd class="col-sm-9" th:text="${service.contactPerson}"></dd>
+                            <dt class="col-sm-3">联系电话</dt>
+                            <dd class="col-sm-9" th:text="${service.contactPhone}"></dd>
+                            <dt class="col-sm-3">描述</dt>
+                            <dd class="col-sm-9" th:text="${service.description}"></dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>关联节点</h6>
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>节点名称</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="node : ${nodes}">
+                                    <td th:text="${node.name}"></td>
+                                    <td>
+                                        <span class="status-badge" th:classappend="${node.status == 'running' ? 'status-running' : node.status == 'error' ? 'status-error' : 'status-stopped'}"
+                                              th:text="${node.status == 'running' ? '运行中' : node.status == 'error' ? '异常' : '已停止'}">
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-warning" th:attr="onclick=restartNode([[${node.id}]])">重启</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title">运行状态</h5>
+            </div>
+            <div class="card-body">
+                <div id="statusChart" class="chart-container"></div>
+            </div>
+        </div>
+        
+        <ul class="nav nav-tabs" id="detailTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="monitor-tab" data-bs-toggle="tab" data-bs-target="#monitor" type="button" role="tab" aria-controls="monitor" aria-selected="true">监测记录</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="handling-tab" data-bs-toggle="tab" data-bs-target="#handling" type="button" role="tab" aria-controls="handling" aria-selected="false">处理记录</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="notification-tab" data-bs-toggle="tab" data-bs-target="#notification" type="button" role="tab" aria-controls="notification" aria-selected="false">通知记录</button>
+            </li>
+        </ul>
+        
+        <div class="tab-content" id="detailTabsContent">
+            <div class="tab-pane fade show active" id="monitor" role="tabpanel" aria-labelledby="monitor-tab">
+                <table id="monitorTable" class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>检查时间</th>
+                            <th>状态</th>
+                            <th>响应时间(ms)</th>
+                            <th>状态码</th>
+                            <th>错误信息</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="result : ${monitorResults}">
+                            <td th:text="${result.checkTime}"></td>
+                            <td>
+                                <span th:classappend="${result.status == 'success' ? 'result-success' : result.status == 'failure' ? 'result-failure' : 'result-timeout'}" th:text="${result.status == 'success' ? '成功' : result.status == 'failure' ? '失败' : '超时'}"></span>
+                            </td>
+                            <td th:text="${result.responseTime}"></td>
+                            <td th:text="${result.actualStatusCode}"></td>
+                            <td th:text="${result.errorMessage}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="tab-pane fade" id="handling" role="tabpanel" aria-labelledby="handling-tab">
+                <table id="handlingTable" class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>处理时间</th>
+                            <th>操作类型</th>
+                            <th>状态</th>
+                            <th>执行时间(ms)</th>
+                            <th>操作详情</th>
+                            <th>错误信息</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="record : ${handlingRecords}">
+                            <td th:text="${record.handlingTime}"></td>
+                            <td th:text="${record.actionType == 'restart' ? '重启' : record.actionType}"></td>
+                            <td>
+                                <span th:classappend="${record.status == 'success' ? 'result-success' : record.status == 'failure' ? 'result-failure' : 'result-timeout'}" th:text="${record.status == 'success' ? '成功' : record.status == 'failure' ? '失败' : record.status}"></span>
+                            </td>
+                            <td th:text="${record.executionTime}"></td>
+                            <td th:text="${record.actionDetails}"></td>
+                            <td th:text="${record.errorMessage}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="tab-pane fade" id="notification" role="tabpanel" aria-labelledby="notification-tab">
+                <table id="notificationTable" class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>通知时间</th>
+                            <th>通知类型</th>
+                            <th>状态</th>
+                            <th>接收人</th>
+                            <th>主题</th>
+                            <th>错误信息</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="record : ${notificationRecords}">
+                            <td th:text="${record.notificationTime}"></td>
+                            <td th:text="${record.notificationType}"></td>
+                            <td>
+                                <span th:classappend="${record.status == 'success' ? 'result-success' : record.status == 'failure' ? 'result-failure' : 'result-timeout'}" th:text="${record.status == 'success' ? '成功' : record.status == 'failure' ? '失败' : record.status}"></span>
+                            </td>
+                            <td th:text="${record.recipients}"></td>
+                            <td th:text="${record.subject}"></td>
+                            <td th:text="${record.errorMessage}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        $(document).ready(function() {
+            // 初始化表格
+            $('#monitorTable').DataTable();
+            $('#handlingTable').DataTable();
+            $('#notificationTable').DataTable();
+            
+            // 初始化状态图表
+            var chart = echarts.init(document.getElementById('statusChart'));
+            var option = {
+                title: {
+                    text: '最近24小时状态变化'
+                },
+                tooltip: {
+                    trigger: 'axis'
+                },
+                legend: {
+                    data: ['状态']
+                },
+                xAxis: {
+                    type: 'category',
+                    data: [[${#dates.format(result.checkTime, 'HH:mm')} for result in monitorResults]]
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 0,
+                    max: 2,
+                    interval: 1,
+                    axisLabel: {
+                        formatter: function(value) {
+                            if (value === 0) return '失败';
+                            if (value === 1) return '成功';
+                            if (value === 2) return '超时';
+                            return value;
+                        }
+                    }
+                },
+                series: [{
+                    name: '状态',
+                    type: 'line',
+                    data: [[${result.status == 'success' ? 1 : result.status == 'failure' ? 0 : 2} for result in monitorResults]]
+                }]
+            };
+            chart.setOption(option);
+        });
+        
+        function restartService(serviceId) {
+            if (confirm('确定要重启该服务吗？')) {
+                $.post('/daemon/restartService/' + serviceId, function(data) {
+                    alert(data.message);
+                    if (data.success) {
+                        location.reload();
+                    }
+                });
+            }
+        }
+
+        function restartNode(nodeId) {
+            if (confirm('确定要重启该节点吗？')) {
+                $.post('/daemon/restartNode/' + nodeId, function(data) {
+                    alert(data.message);
+                    if (data.success) {
+                        location.reload();
+                    }
+                });
+            }
+        }
+
+        function executeMonitor(serviceId) {
+            $.post('/daemon/executeMonitor/' + serviceId, function(data) {
+                alert(data.message);
+                if (data.success) {
+                    location.reload();
+                }
+            });
+        }
+    </script>
+</body>
+</html>

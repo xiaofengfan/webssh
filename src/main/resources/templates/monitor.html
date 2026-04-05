@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>系统监控驾驶仓</title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/reset.css}">
+    <script th:src="@{/static/js/chart.min.js}"></script>
+    <style>
+        /* 全局样式 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #333;
+            background-color: #f0f2f5;
+        }
+
+        /* 容器样式 */
+        .dashboard-container {
+            width: 99%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 页面标题 */
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 28px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* 日期筛选器 */
+        .date-filter {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            flex-wrap: wrap;
+        }
+
+        .form-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-weight: 500;
+            color: #555;
+            white-space: nowrap;
+        }
+
+        .form-group input[type="date"] {
+            padding: 8px 12px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #606266;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-group select {
+            padding: 8px 12px;
+            border: 1px solid #dcdfe6;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #606266;
+            outline: none;
+            transition: border-color 0.2s;
+            background-color: #fff;
+        }
+
+        .form-group input[type="date"]:focus,
+        .form-group select:focus {
+            border-color: #409eff;
+        }
+
+        button {
+            padding: 9px 20px;
+            background-color: #409eff;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #66b1ff;
+        }
+
+        button.refresh-btn {
+            background-color: #52c41a;
+        }
+
+        button.refresh-btn:hover {
+            background-color: #73d13d;
+        }
+
+        button.stop-btn {
+            background-color: #f5222d;
+        }
+
+        button.stop-btn:hover {
+            background-color: #ff4d4f;
+        }
+
+        .error {
+            color: #f56c6c;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        /* 卡片样式 - 瀑布式布局 */
+        .dashboard-card {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .dashboard-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .dashboard-card h3 {
+            width: 100%;
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            border-bottom: 2px solid #409eff;
+            padding-bottom: 10px;
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        /* 左右分栏布局 */
+        .card-left {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .card-right {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        /* 指标卡片 */
+        .metric-card {
+            text-align: center;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 600;
+            color: #409eff;
+            margin-bottom: 5px;
+        }
+
+        .metric-label {
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        /* 图表容器 */
+        .chart-container {
+            height: 250px;
+            margin: 20px 0;
+        }
+
+        /* 进度条样式 */
+        .progress-container {
+            margin: 15px 0;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-fill.green {
+            background-color: #52c41a;
+        }
+
+        .progress-fill.yellow {
+            background-color: #faad14;
+        }
+
+        .progress-fill.red {
+            background-color: #f5222d;
+        }
+
+        /* 表格样式 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #ebeef5;
+        }
+
+        th {
+            background-color: #ecf5ff;
+            color: #303133;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        td {
+            color: #606266;
+            font-size: 14px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .dashboard-container {
+                width: 95%;
+                padding: 10px;
+            }
+
+            .date-filter {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .dashboard-card {
+                flex-direction: column;
+            }
+
+            .card-left, .card-right {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard-container">
+        <!-- 日期筛选器 -->
+    <div class="date-filter">
+        <div class="form-group">
+            <label for="startDate">开始日期:</label>
+            <input type="date" id="startDate" name="startDate">
+        </div>
+        <div class="form-group">
+            <label for="endDate">结束日期:</label>
+            <input type="date" id="endDate" name="endDate">
+        </div>
+        <div class="form-group">
+            <label for="refreshInterval">监测时间:</label>
+            <select id="refreshInterval" name="refreshInterval">
+                <option value="0">手动刷新</option>
+                <option value="10">每10秒</option>
+                <option value="30">每30秒</option>
+                <option value="60" selected>每1分钟</option>
+                <option value="300">每5分钟</option>
+            </select>
+        </div>
+        <button type="button" onclick="validateDateRange()">查询</button>
+        <button type="button" class="refresh-btn" id="refreshBtn" onclick="startAutoRefresh()">自动刷新</button>
+        <div id="dateError" class="error"></div>
+    </div>
+
+    <!-- CPU信息卡片 -->
+    <div class="dashboard-card">
+        <h3>CPU监控</h3>
+        <div class="col-md-3">
+            <div class="metric-card">
+                <div class="metric-value" th:text="${monitorData.cpuInfo.processors}"></div>
+                <div class="metric-label">处理器核心数</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value"
+                     th:text="${monitorData.cpuInfo.systemLoadAverage >= 0 ? #numbers.formatDecimal(monitorData.cpuInfo.systemLoadAverage, 1, 2) : 'N/A'}"></div>
+                <div class="metric-label">系统负载平均值</div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="chart-container">
+                <canvas id="cpuChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 磁盘信息卡片 -->
+    <div class="dashboard-card">
+        <h3>磁盘监控</h3>
+        <div class="card-left">
+            <th:block th:each="disk : ${monitorData.diskInfos}">
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span th:text="${disk.path}"></span>
+                        <span th:text="${#numbers.formatDecimal(disk.usagePercentage, 1, 2)} + '%'">45%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill"
+                             th:classappend="${disk.usagePercentage > 80 ? 'red' : disk.usagePercentage > 60 ? 'yellow' : 'green'}"
+                             th:style="|width: ${disk.usagePercentage}%;|"></div>
+                    </div>
+                </div>
+            </th:block>
+        </div>
+        <div class="card-right">
+            <table>
+                <tr>
+                    <th>分区</th>
+                    <th>总空间</th>
+                    <th>可用空间</th>
+                </tr>
+                <tr th:each="disk : ${monitorData.diskInfos}">
+                    <td th:text="${disk.path}"></td>
+                    <td th:text="${disk.totalSpace}"></td>
+                    <td th:text="${disk.freeSpace}"></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- 内存信息卡片 -->
+    <div class="dashboard-card">
+        <h3>内存监控</h3>
+        <div class="col-md-4">
+            <div class="metric-card">
+                <div class="metric-value" th:text="${monitorData.memoryInfo.totalMemory}"></div>
+                <div class="metric-label">jvm总内存</div>
+            </div>
+            <div class="metric-card" >
+                <div class="metric-value" th:text="${monitorData.memoryInfo.availableMemory}"></div>
+                <div class="metric-label">jvm最大物理内存</div>
+            </div>
+
+
+        </div>
+        <div class="col-md-4">
+            <div class="metric-card">
+            <div class="progress-label">
+                <span>jvm内存使用率</span>
+                <span th:text="${monitorData.memoryInfo != null && monitorData.memoryInfo.physicalMemoryBytes > 0 ? #numbers.formatDecimal(monitorData.memoryInfo.usedPhysicalMemoryBytes / monitorData.memoryInfo.physicalMemoryBytes * 100, 1, 2) + '%' : '0.00%'}">50%</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill"
+                     th:classappend="${monitorData.memoryInfo != null && monitorData.memoryInfo.physicalMemoryBytes > 0 ? (monitorData.memoryInfo.usedPhysicalMemoryBytes / monitorData.memoryInfo.physicalMemoryBytes * 100 > 80 ? 'red' : monitorData.memoryInfo.usedPhysicalMemoryBytes / monitorData.memoryInfo.physicalMemoryBytes * 100 > 60 ? 'yellow' : 'green') : 'green'}"
+                     th:style="${monitorData.memoryInfo != null && monitorData.memoryInfo.physicalMemoryBytes > 0 ? 'width: ' + (monitorData.memoryInfo.usedPhysicalMemoryBytes / monitorData.memoryInfo.physicalMemoryBytes * 100) + '%;' : 'width: 0%;'}"></div>
+            </div>
+            </div>
+            <div class="metric-card">
+                <div class="progress-label">
+                    <span>物理内存使用率</span>
+                    <span th:text="${monitorData.memoryInfo != null && monitorData.memoryInfo.physicalMemoryBytes > 0 ? #numbers.formatDecimal(monitorData.memoryInfo.usedPhysicalMemoryBytes / monitorData.memoryInfo.physicalMemoryBytes * 100, 1, 2) + '%' : '0.00%'}">50%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill"
+                         th:classappend="${monitorData.memoryInfo != null && monitorData.memoryInfo.physicalMemoryBytes > 0 ? (monitorData.memoryInfo.usedPhysicalMemoryBytes / monitorData.memoryInfo.physicalMemoryBytes * 100 > 80 ? 'red' : monitorData.memoryInfo.usedPhysicalMemoryBytes / monitorData.memoryInfo.physicalMemoryBytes * 100 > 60 ? 'yellow' : 'green') : 'green'}"
+                         th:style="${monitorData.memoryInfo != null && monitorData.memoryInfo.physicalMemoryBytes > 0 ? 'width: ' + (monitorData.memoryInfo.usedPhysicalMemoryBytes / monitorData.memoryInfo.physicalMemoryBytes * 100) + '%;' : 'width: 0%;'}"></div>
+                </div>
+            </div>
+        </div>
+        <div class="metric-card col-md-3 ">
+            <table>
+                <tr>
+                    <th>jvm堆内存</th>
+                    <th>jvm非堆内存</th>
+                </tr>
+                <tr>
+                    <td th:text="${monitorData.memoryInfo.heapUsed}"></td>
+                    <td th:text="${monitorData.memoryInfo.nonHeapUsed}"></td>
+                </tr>
+                <tr>
+                    <th>物理内存</th>
+                    <th>使用率</th>
+                </tr>
+                <tr>
+                    <td th:text="${monitorData.memoryInfo.heapUsed}"></td>
+                    <td th:text="${monitorData.memoryInfo.nonHeapUsed}"></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- 网络信息卡片 -->
+    <div class="dashboard-card">
+        <h3>网络监控</h3>
+        <div class="card-left">
+            <div class="metric-card">
+                <div class="metric-value" th:text="${monitorData.networkInfos.size()}"></div>
+                <div class="metric-label">网络接口数量</div>
+            </div>
+        </div>
+        <div class="card-right">
+            <table>
+                <tr>
+                    <th>接口</th>
+                    <th>IP地址</th>
+                    <th>MAC地址</th>
+                </tr>
+                <tr th:each="network : ${monitorData.networkInfos}">
+                    <td th:text="${network.displayName}"></td>
+                    <td th:text="${network.ipAddress}"></td>
+                    <td th:text="${network.macAddress}"></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- 系统资源监控卡片 -->
+    <div class="dashboard-card">
+        <h3>系统资源监控</h3>
+        <div class="card-left">
+            <div class="metric-card">
+                <div class="metric-value" id="currentCpuUsage">0%</div>
+                <div class="metric-label">当前CPU使用率</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="currentMemoryUsage">0%</div>
+                <div class="metric-label">当前内存使用率</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="currentDiskUsage">0%</div>
+                <div class="metric-label">当前磁盘使用率</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-value" id="activeProcesses">0</div>
+                <div class="metric-label">活跃进程数</div>
+            </div>
+        </div>
+        <div class="card-right">
+            <div class="chart-container">
+                <canvas id="systemResourceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 系统资源统计卡片 -->
+    <div class="dashboard-card">
+        <h3>系统资源统计</h3>
+        <div class="card-left">
+            <table>
+                <tr>
+                    <th>指标</th>
+                    <th>平均值</th>
+                    <th>最大值</th>
+                    <th>最小值</th>
+                </tr>
+                <tr>
+                    <td>CPU使用率</td>
+                    <td id="avgCpuUsage">0%</td>
+                    <td id="maxCpuUsage">0%</td>
+                    <td id="minCpuUsage">0%</td>
+                </tr>
+                <tr>
+                    <td>内存使用率</td>
+                    <td id="avgMemoryUsage">0%</td>
+                    <td id="maxMemoryUsage">0%</td>
+                    <td id="minMemoryUsage">0%</td>
+                </tr>
+                <tr>
+                    <td>磁盘使用率</td>
+                    <td id="avgDiskUsage">0%</td>
+                    <td id="maxDiskUsage">0%</td>
+                    <td id="minDiskUsage">0%</td>
+                </tr>
+            </table>
+        </div>
+        <div class="card-right">
+            <div class="metric-card">
+                <h4>统计信息</h4>
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span>统计时间范围</span>
+                        <span id="statisticsRange">60分钟</span>
+                    </div>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span>记录数</span>
+                        <span id="recordCount">0</span>
+                    </div>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span>系统状态</span>
+                        <span id="systemStatus">正常</span>
+                    </div>
+                </div>
+                <button type="button" class="refresh-btn" onclick="updateStatistics()">更新统计</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 自动刷新定时器
+    var refreshTimer = null;
+
+    // 日期验证函数
+    function validateDateRange() {
+        var startDate = document.getElementById('startDate').value;
+        var endDate = document.getElementById('endDate').value;
+        var errorDiv = document.getElementById('dateError');
+
+        errorDiv.textContent = '';
+
+        if (startDate && endDate) {
+            if (new Date(startDate) > new Date(endDate)) {
+                errorDiv.textContent = '开始日期不能大于结束日期';
+                return false;
+            }
+        }
+
+        // 这里可以添加实际的查询逻辑
+        alert('查询成功！开始日期: ' + startDate + ', 结束日期: ' + endDate);
+
+        // 如果开启了自动刷新，重新启动定时器
+        if (refreshTimer) {
+            startAutoRefresh();
+        }
+
+        return true;
+    }
+
+    // 页面加载时设置默认日期
+    document.addEventListener('DOMContentLoaded', function() {
+        var startDateInput = document.getElementById('startDate');
+        var endDateInput = document.getElementById('endDate');
+
+        // 设置默认值为最近7天
+        var today = new Date();
+        var oneWeekAgo = new Date();
+        oneWeekAgo.setDate(today.getDate() - 6);
+
+        startDateInput.value = formatDate(oneWeekAgo);
+        endDateInput.value = formatDate(today);
+
+        // 初始化图表
+        initCharts();
+    });
+
+    function formatDate(date) {
+        var year = date.getFullYear();
+        var month = String(date.getMonth() + 1).padStart(2, '0');
+        var day = String(date.getDate()).padStart(2, '0');
+        return year + '-' + month + '-' + day;
+    }
+
+    // 初始化图表
+    function initCharts() {
+        // CPU使用率模拟数据（实际项目中应从后端获取）
+        var cpuData = {
+            labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+            datasets: [{
+                label: 'CPU使用率',
+                data: [30, 45, 60, 50, 70, 40],
+                backgroundColor: 'rgba(64, 158, 255, 0.2)',
+                borderColor: 'rgba(64, 158, 255, 1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4
+            }]
+        };
+
+        // 系统资源图表
+        var systemResourceData = {
+            labels: [],
+            datasets: [
+                {
+                    label: 'CPU使用率',
+                    data: [],
+                    borderColor: 'rgba(64, 158, 255, 1)',
+                    backgroundColor: 'rgba(64, 158, 255, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: '内存使用率',
+                    data: [],
+                    borderColor: 'rgba(82, 196, 26, 1)',
+                    backgroundColor: 'rgba(82, 196, 26, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: '磁盘使用率',
+                    data: [],
+                    borderColor: 'rgba(250, 173, 20, 1)',
+                    backgroundColor: 'rgba(250, 173, 20, 0.1)',
+                    borderWidth: 2,
+                    fill: true,
+                    tension: 0.4
+                }
+            ]
+        };
+
+        // 创建CPU图表
+        var cpuChart = new Chart(document.getElementById('cpuChart'), {
+            type: 'line',
+            data: cpuData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: {
+                            display: true,
+                            text: '使用率 (%)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: '时间'
+                        }
+                    }
+                }
+            }
+        });
+
+        // 创建系统资源图表
+        window.systemResourceChart = new Chart(document.getElementById('systemResourceChart'), {
+            type: 'line',
+            data: systemResourceData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: {
+                            display: true,
+                            text: '使用率 (%)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: '时间'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 获取当前系统资源
+    function getCurrentSystemResource() {
+        fetch('/system/resource')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('currentCpuUsage').textContent = data.cpuUsage.toFixed(2) + '%';
+                document.getElementById('currentMemoryUsage').textContent = data.memoryUsage.toFixed(2) + '%';
+                document.getElementById('currentDiskUsage').textContent = data.diskUsage.toFixed(2) + '%';
+                document.getElementById('activeProcesses').textContent = data.activeProcesses;
+            })
+            .catch(error => {
+                console.error('Error fetching current system resource:', error);
+            });
+    }
+
+    // 获取系统资源历史数据
+    function getSystemResourceHistory(minutes = 30) {
+        fetch(`/system/resource/history?minutes=${minutes}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.length > 0) {
+                    updateSystemResourceChart(data);
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching system resource history:', error);
+            });
+    }
+
+    // 更新系统资源图表
+    function updateSystemResourceChart(data) {
+        const labels = data.map(item => {
+            const date = new Date(item.timestamp);
+            return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+        });
+        
+        const cpuData = data.map(item => item.cpuUsage);
+        const memoryData = data.map(item => item.memoryUsage);
+        const diskData = data.map(item => item.diskUsage);
+
+        window.systemResourceChart.data.labels = labels;
+        window.systemResourceChart.data.datasets[0].data = cpuData;
+        window.systemResourceChart.data.datasets[1].data = memoryData;
+        window.systemResourceChart.data.datasets[2].data = diskData;
+        window.systemResourceChart.update();
+    }
+
+    // 获取系统资源统计信息
+    function getSystemResourceStatistics(minutes = 60) {
+        fetch(`/system/resource/statistics?minutes=${minutes}`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('avgCpuUsage').textContent = data.avgCpuUsage.toFixed(2) + '%';
+                document.getElementById('maxCpuUsage').textContent = data.maxCpuUsage.toFixed(2) + '%';
+                document.getElementById('minCpuUsage').textContent = data.minCpuUsage.toFixed(2) + '%';
+                document.getElementById('avgMemoryUsage').textContent = data.avgMemoryUsage.toFixed(2) + '%';
+                document.getElementById('avgDiskUsage').textContent = data.avgDiskUsage.toFixed(2) + '%';
+                document.getElementById('recordCount').textContent = data.recordCount;
+                document.getElementById('statisticsRange').textContent = minutes + '分钟';
+
+                // 计算系统状态
+                const avgCpu = data.avgCpuUsage;
+                let status = '正常';
+                if (avgCpu > 80) {
+                    status = '警告';
+                } else if (avgCpu > 90) {
+                    status = '危险';
+                }
+                document.getElementById('systemStatus').textContent = status;
+            })
+            .catch(error => {
+                console.error('Error fetching system resource statistics:', error);
+            });
+    }
+
+    // 更新统计信息
+    function updateStatistics() {
+        getSystemResourceStatistics(60);
+    }
+
+    // 开始自动刷新
+    function startAutoRefresh() {
+        // 先停止之前的定时器
+        stopAutoRefresh();
+
+        var intervalSelect = document.getElementById('refreshInterval');
+        var interval = parseInt(intervalSelect.value);
+
+        if (interval === 0) {
+            alert('请选择有效的监测时间间隔');
+            return;
+        }
+
+        var refreshBtn = document.getElementById('refreshBtn');
+
+        // 设置定时器
+        refreshTimer = setInterval(function() {
+            console.log('自动刷新数据...');
+            getCurrentSystemResource();
+            getSystemResourceHistory(30);
+            getSystemResourceStatistics(60);
+        }, interval * 1000);
+
+        // 更新按钮状态
+        refreshBtn.textContent = '停止刷新';
+        refreshBtn.className = 'stop-btn';
+        refreshBtn.onclick = stopAutoRefresh;
+    }
+
+    // 停止自动刷新
+    function stopAutoRefresh() {
+        if (refreshTimer) {
+            clearInterval(refreshTimer);
+            refreshTimer = null;
+        }
+
+        var refreshBtn = document.getElementById('refreshBtn');
+        refreshBtn.textContent = '自动刷新';
+        refreshBtn.className = 'refresh-btn';
+        refreshBtn.onclick = startAutoRefresh;
+    }
+
+    // 监听监测时间变化，如果正在自动刷新，重新启动定时器
+    document.getElementById('refreshInterval').addEventListener('change', function() {
+        if (refreshTimer) {
+            startAutoRefresh();
+        }
+    });
+
+    // 页面加载时设置默认日期和获取数据
+    document.addEventListener('DOMContentLoaded', function() {
+        var startDateInput = document.getElementById('startDate');
+        var endDateInput = document.getElementById('endDate');
+
+        // 设置默认值为最近7天
+        var today = new Date();
+        var oneWeekAgo = new Date();
+        oneWeekAgo.setDate(today.getDate() - 6);
+
+        startDateInput.value = formatDate(oneWeekAgo);
+        endDateInput.value = formatDate(today);
+
+        // 初始化图表
+        initCharts();
+        
+        // 获取初始数据
+        getCurrentSystemResource();
+        getSystemResourceHistory(30);
+        getSystemResourceStatistics(60);
+        
+        // 启动自动刷新（默认1分钟）
+        document.getElementById('refreshInterval').value = 60;
+        startAutoRefresh();
+    });
+
+    function formatDate(date) {
+        var year = date.getFullYear();
+        var month = String(date.getMonth() + 1).padStart(2, '0');
+        var day = String(date.getDate()).padStart(2, '0');
+        return year + '-' + month + '-' + day;
+    }
+</script>
+</body>
+</html>
+                            text: '时间'
+                        }
+                    }
+                }
+            }
+        });
+
+        // 创建响应时间图表
+        var responseTimeChart = new Chart(document.getElementById('responseTimeChart'), {
+            type: 'line',
+            data: responseTimeData,
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: '响应时间 (ms)'
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: '测试次数'
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 开始自动刷新
+    function startAutoRefresh() {
+        // 先停止之前的定时器
+        stopAutoRefresh();
+
+        var intervalSelect = document.getElementById('refreshInterval');
+        var interval = parseInt(intervalSelect.value);
+
+        if (interval === 0) {
+            alert('请选择有效的监测时间间隔');
+            return;
+        }
+
+        var refreshBtn = document.getElementById('refreshBtn');
+
+        // 设置定时器
+        refreshTimer = setInterval(function() {
+            // 这里添加实际的刷新逻辑，例如重新请求数据
+            console.log('自动刷新数据...');
+            // 模拟刷新效果
+            // 在实际项目中，这里应该调用后端API获取最新数据并更新页面
+            alert('自动刷新数据成功！');
+        }, interval * 1000);
+
+        // 更新按钮状态
+        refreshBtn.textContent = '停止刷新';
+        refreshBtn.className = 'stop-btn';
+        refreshBtn.onclick = stopAutoRefresh;
+    }
+
+    // 停止自动刷新
+    function stopAutoRefresh() {
+        if (refreshTimer) {
+            clearInterval(refreshTimer);
+            refreshTimer = null;
+        }
+
+        var refreshBtn = document.getElementById('refreshBtn');
+        refreshBtn.textContent = '自动刷新';
+        refreshBtn.className = 'refresh-btn';
+        refreshBtn.onclick = startAutoRefresh;
+    }
+
+    // 监听监测时间变化，如果正在自动刷新，重新启动定时器
+    document.getElementById('refreshInterval').addEventListener('change', function() {
+        if (refreshTimer) {
+            startAutoRefresh();
+        }
+    });
+</script>
+</body>
+</html>

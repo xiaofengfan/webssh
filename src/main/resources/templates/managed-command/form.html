@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${command.id != null ? '编辑命令' : '新增命令'}">命令表单</title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        * {font-size: 12px;}
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 12px;
+        }
+        h1, h2, h3, h4, h5, h6, .page-header h3, .page-header p {font-size: inherit !important;}
+        .page-header {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+        .page-header h3 {margin: 0 0 4px 0; font-size: 16px !important; color: white;}
+        .page-header p {margin: 0; opacity: 0.9; font-size: 12px !important;}
+        .card {
+            border-radius: 6px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            margin-bottom: 12px;
+            border: none;
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 10px 16px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-header:hover {background: #fafafa;}
+        .card-header .toggle-icon {transition: transform 0.2s;}
+        .card-header.collapsed .toggle-icon {transform: rotate(-90deg);}
+        .card-body {padding: 12px 16px;}
+        .card-body.collapsed {display: none;}
+        .form-label {font-weight: 500; color: #262626; margin-bottom: 4px; font-size: 12px;}
+        .form-control, .form-select {padding: 6px 10px; font-size: 12px; border-radius: 4px;}
+        .form-control:focus, .form-select:focus {
+            border-color: #1890ff;
+            box-shadow: 0 0 0 2px rgba(24,144,255,0.2);
+        }
+        .mb-2 {margin-bottom: 8px !important;}
+        .code-editor-wrapper {
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            overflow: hidden;
+            background: #1e1e1e;
+        }
+        .code-editor-header {
+            background: #2d2d2d;
+            padding: 6px 10px;
+            border-bottom: 1px solid #3d3d3d;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .code-editor-title {color: #ccc; font-size: 11px;}
+        .code-editor-container {display: flex; min-height: 180px; max-height: 300px; overflow: hidden;}
+        .line-numbers {
+            background: #1e1e1e;
+            color: #858585;
+            padding: 8px 6px;
+            text-align: right;
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            user-select: none;
+            border-right: 1px solid #3d3d3d;
+            min-width: 35px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .line-numbers div {height: 18px; display: flex; align-items: center; justify-content: flex-end;}
+        .code-editor {
+            flex: 1;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: none;
+            padding: 8px;
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+        }
+        .validation-panel {margin-top: 8px; border-radius: 4px; display: none; position: relative;}
+        .validation-panel.show {display: block;}
+        .validation-success {
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            border-left: 3px solid #52c41a;
+            padding: 6px 10px;
+            border-radius: 4px;
+        }
+        .validation-success .title {color: #389e0d; font-weight: 600; font-size: 11px;}
+        .validation-error {
+            background: #fff2f0;
+            border: 1px solid #ffccc7;
+            border-left: 3px solid #f5222d;
+            padding: 6px 10px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            position: relative;
+            padding-right: 30px;
+        }
+        .validation-error .title {color: #f5222d; font-weight: 600; font-size: 11px;}
+        .validation-error .message {color: #ff4d4f; font-size: 11px; margin-top: 2px;}
+        .validation-error .close-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #ff4d4f;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 2px 6px;
+            line-height: 1;
+        }
+        .validation-error .close-btn:hover {color: #f5222d;}
+        .validation-warning {
+            background: #fffbe6;
+            border: 1px solid #ffe58f;
+            border-left: 3px solid #faad14;
+            padding: 6px 10px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            position: relative;
+            padding-right: 30px;
+        }
+        .validation-warning .title {color: #d87700; font-weight: 600; font-size: 11px;}
+        .validation-warning .message {color: #fa8c16; font-size: 11px; margin-top: 2px;}
+        .validation-warning .close-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #fa8c16;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 2px 6px;
+            line-height: 1;
+        }
+        .validation-warning .close-btn:hover {color: #d87700;}
+        .script-stats {display: flex; gap: 16px; margin-bottom: 8px; padding: 6px 10px; background: #fafafa; border-radius: 4px;}
+        .script-stats .stat {display: flex; align-items: center;}
+        .script-stats .stat-label {color: #8c8c8c; font-size: 11px; margin-right: 4px;}
+        .script-stats .stat-value {color: #262626; font-weight: 600; font-size: 11px;}
+        .command-chip {
+            display: inline-block;
+            padding: 3px 6px;
+            background: #e6f7ff;
+            color: #1890ff;
+            border-radius: 3px;
+            font-size: 10px;
+            margin: 1px;
+            cursor: pointer;
+        }
+        .command-chip:hover {background: #bae7ff;}
+        .snippet-btn {
+            padding: 4px 8px;
+            font-size: 10px;
+            margin: 2px;
+            border-radius: 3px;
+            border: 1px solid #ffd591;
+            background: #fff;
+            color: #fa8c16;
+            cursor: pointer;
+        }
+        .snippet-btn:hover {background: #fff7e6;}
+        .snippet-section {background: #fff7e6; padding: 8px; border-radius: 4px; margin-top: 8px; border: 1px solid #ffd591;}
+        .snippet-title, .command-help-title {font-weight: 600; color: #262626; margin-bottom: 4px; font-size: 11px;}
+        .command-help {background: #f5f5f5; padding: 8px; border-radius: 4px; margin-top: 8px; border: 1px solid #e8e8e8;}
+        .help-text {font-size: 10px; color: #8c8c8c; margin-top: 2px;}
+        .btn {padding: 6px 12px; font-size: 12px; border-radius: 4px;}
+        .btn-sm {padding: 4px 8px; font-size: 11px;}
+        body.in-iframe .sidebar {display: none !important;}
+        body.in-iframe .main-content {margin-left: 0 !important;}
+        .type-selector {display: flex; gap: 8px; margin-bottom: 12px;}
+        .type-btn {
+            flex: 1;
+            padding: 10px 8px;
+            border: 2px solid #e8e8e8;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .type-btn:hover {border-color: #1890ff;}
+        .type-btn.active {border-color: #1890ff; background: #e6f7ff;}
+        .type-btn i {font-size: 18px; display: block; margin-bottom: 4px; color: #595959;}
+        .type-btn.active i {color: #1890ff;}
+        .type-btn span {font-size: 11px; color: #595959;}
+        .type-btn.active span {color: #1890ff; font-weight: 600;}
+        .cron-layout {display: flex; gap: 12px; align-items: stretch;}
+        .cron-left {flex: 1; min-width: 0; display: flex; flex-direction: column;}
+        .cron-left .mb-2 {flex: 1; display: flex; flex-direction: column;}
+        .cron-left .mb-2 .code-editor-wrapper {flex: 1;}
+        .cron-right {width: 320px; flex-shrink: 0;}
+        .cron-builder {
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 4px;
+            border: 1px solid #e8e8e8;
+        }
+        .cron-field {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+            gap: 6px;
+        }
+        .cron-field label {width: 50px; font-size: 11px; font-weight: 500; color: #595959;}
+        .cron-field input {
+            width: 70px;
+            padding: 4px 6px;
+            border: 1px solid #d9d9d9;
+            border-radius: 3px;
+            font-size: 11px;
+            text-align: center;
+        }
+        .cron-field select {
+            padding: 4px 6px;
+            border: 1px solid #d9d9d9;
+            border-radius: 3px;
+            font-size: 11px;
+        }
+        .cron-preview {
+            background: #1e1e1e;
+            color: #52c41a;
+            padding: 8px 10px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            text-align: center;
+            margin-top: 8px;
+        }
+        .cron-desc {font-size: 10px; color: #8c8c8c; margin-top: 4px; text-align: center;}
+        .preset-btns {margin-top: 8px; text-align: center;}
+        .preset-btn {
+            padding: 3px 6px;
+            font-size: 10px;
+            margin: 2px;
+            border-radius: 3px;
+            border: 1px solid #d9d9d9;
+            background: white;
+            cursor: pointer;
+        }
+        .preset-btn:hover {background: #e6f7ff; border-color: #1890ff;}
+        .api-layout {display: flex; gap: 12px;}
+        .api-left {flex: 1; min-width: 0;}
+        .api-right {width: 320px; flex-shrink: 0;}
+        .docker-layout {display: flex; gap: 12px;}
+        .docker-left {flex: 1; min-width: 0;}
+        .docker-right {width: 320px; flex-shrink: 0;}
+    </style>
+</head>
+<body th:data-command-id="${command.id}" th:data-command-status="${command.status != null ? command.status.name() : ''}" th:data-file-type="${command.fileType}" th:data-command-definition="${command.commandDefinition}">
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h3><i class="fas fa-terminal"></i> <span th:text="${command.id != null ? '编辑命令' : '新增命令'}">新增命令</span></h3>
+                <p th:text="${command.id != null ? '修改命令信息' : '创建新的Shell命令'}">管理和发布Shell命令</p>
+            </div>
+            <div>
+                <button class="btn btn-light btn-sm" onclick="goBack()">
+                    <i class="fas fa-arrow-left"></i> 返回
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="type-selector">
+        <div class="type-btn active" data-type="SCRIPT" onclick="selectType('SCRIPT')">
+            <i class="fas fa-file-code"></i>
+            <span>Shell脚本</span>
+        </div>
+        <div class="type-btn" data-type="CRON" onclick="selectType('CRON')">
+            <i class="fas fa-clock"></i>
+            <span>定时任务</span>
+        </div>
+        <div class="type-btn" data-type="API" onclick="selectType('API')">
+            <i class="fas fa-plug"></i>
+            <span>API调用</span>
+        </div>
+        <div class="type-btn" data-type="DOCKER" onclick="selectType('DOCKER')">
+            <i class="fab fa-docker"></i>
+            <span>Docker命令</span>
+        </div>
+    </div>
+
+    <div class="card" id="basicInfoCard">
+        <div class="card-header" onclick="toggleCard('basicInfoCard')">
+            <span><i class="fas fa-edit"></i> 基本信息</span>
+            <i class="fas fa-chevron-down toggle-icon"></i>
+        </div>
+        <div class="card-body collapse show">
+            <form id="commandForm">
+                <input type="hidden" id="commandId">
+                <input type="hidden" id="commandType" value="SCRIPT">
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-2">
+                            <label class="form-label">命令名称 *</label>
+                            <input type="text" class="form-control" id="commandName" th:value="${command.commandName}" required placeholder="如: 数据库备份">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-2">
+                            <label class="form-label">命令编码 *</label>
+                            <input type="text" class="form-control" id="commandCode" th:value="${command.commandCode}" required placeholder="如: db_backup">
+                            <div class="help-text">唯一标识，字母、数字、下划线</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="mb-2">
+                            <label class="form-label">分类</label>
+                            <input type="text" class="form-control" id="category" th:value="${command.category}" placeholder="如: 数据库">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-2">
+                            <label class="form-label">文件类型</label>
+                            <select class="form-select" id="fileType">
+                                <option value="sh">.sh (Shell脚本)</option>
+                                <option value="py">.py (Python脚本)</option>
+                                <option value="bat">.bat (Windows批处理)</option>
+                                <option value="ps1">.ps1 (PowerShell)</option>
+                                <option value="sql">.sql (SQL脚本)</option>
+                                <option value="yml">.yml (YAML配置)</option>
+                                <option value="xml">.xml (XML配置)</option>
+                                <option value="json">.json (JSON配置)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-2">
+                            <label class="form-label">状态</label>
+                            <select class="form-select" id="status">
+                                <option value="NEW">新建</option>
+                                <option value="TESTING">测试中</option>
+                                <option value="PUBLISHED">已发布</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-2">
+                            <label class="form-label">测试位置</label>
+                            <input type="text" class="form-control" id="testServerLocation" th:value="${command.testServerLocation}" placeholder="IP:端口">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label">描述</label>
+                    <input type="text" class="form-control" id="description" th:value="${command.description}" placeholder="命令功能描述">
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card" id="scriptCard">
+        <div class="card-header">
+            <span><i class="fas fa-code"></i> Shell脚本定义</span>
+        </div>
+        <div class="card-body">
+            <div class="mb-2">
+                <div class="code-editor-wrapper">
+                    <div class="code-editor-header">
+                        <span class="code-editor-title"><i class="fas fa-terminal"></i> Shell Script</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="validateCommand()">
+                            <i class="fas fa-check-circle"></i> 验证
+                        </button>
+                    </div>
+                    <div class="code-editor-container">
+                        <div class="line-numbers" id="lineNumbers">1</div>
+                        <textarea class="code-editor" id="commandDefinition" placeholder="#!/bin/bash" oninput="updateLineNumbers()" onscroll="syncScroll()" th:text="${command.commandDefinition}"></textarea>
+                    </div>
+                </div>
+                <div class="help-text">支持多行Shell脚本，建议添加 shebang</div>
+            </div>
+
+            <div class="validation-panel" id="validationPanel">
+                <div class="script-stats" id="scriptStats"></div>
+                <div id="validationContent"></div>
+            </div>
+
+            <div class="snippet-section">
+                <div class="snippet-title"><i class="fas fa-magic"></i> 快速模板</div>
+                <button class="snippet-btn" onclick="insertSnippet('#!/bin/bash\nset -e\nset -u')">标准脚本头</button>
+                <button class="snippet-btn" onclick="insertSnippet('if [ condition ]; then\n    \nfi')">if条件</button>
+                <button class="snippet-btn" onclick="insertSnippet('for item in list; do\n    echo $item\ndone')">for循环</button>
+                <button class="snippet-btn" onclick="insertSnippet('while [ condition ]; do\n    \ndone')">while循环</button>
+                <button class="snippet-btn" onclick="insertSnippet('function name() {\n    \n}')">函数</button>
+                <button class="snippet-btn" onclick="insertSnippet('case $var in\n    *) ;;\nesac')">case</button>
+            </div>
+
+            <div class="command-help">
+                <div class="command-help-title"><i class="fas fa-info-circle"></i> 常用命令</div>
+                <span class="command-chip" onclick="insertAtCursor('echo ')">echo</span>
+                <span class="command-chip" onclick="insertAtCursor('cat ')">cat</span>
+                <span class="command-chip" onclick="insertAtCursor('grep ')">grep</span>
+                <span class="command-chip" onclick="insertAtCursor('awk ')">awk</span>
+                <span class="command-chip" onclick="insertAtCursor('sed ')">sed</span>
+                <span class="command-chip" onclick="insertAtCursor('find . -name ')">find</span>
+                <span class="command-chip" onclick="insertAtCursor('curl -X GET ')">curl</span>
+                <span class="command-chip" onclick="insertAtCursor('tar -czvf ')">tar</span>
+                <span class="command-chip" onclick="insertAtCursor('ssh user@ ')">ssh</span>
+                <span class="command-chip" onclick="insertAtCursor('docker ps')">docker ps</span>
+                <span class="command-chip" onclick="insertAtCursor('systemctl status ')">systemctl</span>
+                <span class="command-chip" onclick="insertAtCursor('ps aux | grep ')">ps</span>
+                <span class="command-chip" onclick="insertAtCursor('df -h')">df</span>
+                <span class="command-chip" onclick="insertAtCursor('crontab -e')">crontab</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="cronCard" style="display: none;">
+        <div class="card-header">
+            <span><i class="fas fa-clock"></i> Crontab定时任务配置</span>
+        </div>
+        <div class="card-body">
+            <div class="cron-layout">
+                <div class="cron-left">
+                    <div class="mb-2">
+                        <label class="form-label">要执行的命令或脚本:</label>
+                        <div class="code-editor-wrapper" style="height: 100%;">
+                            <textarea class="code-editor" id="cronCommand" style="height: calc(100% - 24px); min-height: 250px;" placeholder="输入要在定时任务中执行的命令或脚本路径" oninput="buildCron()"></textarea>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">生成完整Crontab行:</label>
+                        <div class="code-editor-wrapper">
+                            <div class="code-editor-container" style="min-height: 50px;">
+                                <textarea class="code-editor" id="cronFullEntry" style="color: #52c41a;" readonly></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="cron-right">
+                    <div class="cron-builder">
+                        <div class="cron-field">
+                            <label>分钟:</label>
+                            <input type="text" id="cronMinute" value="0" onchange="buildCron()">
+                            <select onchange="setCronPreset('minute', this.value)">
+                                <option value="">选择</option>
+                                <option value="*">每分钟</option>
+                                <option value="0">整点</option>
+                                <option value="30">半点</option>
+                                <option value="0,30">每30分钟</option>
+                            </select>
+                        </div>
+                        <div class="cron-field">
+                            <label>小时:</label>
+                            <input type="text" id="cronHour" value="2" onchange="buildCron()">
+                            <select onchange="setCronPreset('hour', this.value)">
+                                <option value="">选择</option>
+                                <option value="*">每小时</option>
+                                <option value="0">0点(凌晨)</option>
+                                <option value="2">2点</option>
+                                <option value="6">6点</option>
+                                <option value="9">9点</option>
+                                <option value="12">12点</option>
+                                <option value="18">18点</option>
+                                <option value="22">22点</option>
+                            </select>
+                        </div>
+                        <div class="cron-field">
+                            <label>日期:</label>
+                            <input type="text" id="cronDay" value="*" onchange="buildCron()">
+                            <select onchange="setCronPreset('day', this.value)">
+                                <option value="">选择</option>
+                                <option value="*">每天</option>
+                                <option value="1">1号</option>
+                                <option value="15">15号</option>
+                                <option value="1,15">1号和15号</option>
+                            </select>
+                        </div>
+                        <div class="cron-field">
+                            <label>月份:</label>
+                            <input type="text" id="cronMonth" value="*" onchange="buildCron()">
+                            <select onchange="setCronPreset('month', this.value)">
+                                <option value="">选择</option>
+                                <option value="*">每月</option>
+                                <option value="1">1月</option>
+                                <option value="6,12">半年/年末</option>
+                            </select>
+                        </div>
+                        <div class="cron-field">
+                            <label>星期:</label>
+                            <input type="text" id="cronWeek" value="*" onchange="buildCron()">
+                            <select onchange="setCronPreset('week', this.value)">
+                                <option value="">选择</option>
+                                <option value="*">每天</option>
+                                <option value="0">周日</option>
+                                <option value="1-5">工作日</option>
+                                <option value="6,0">周末</option>
+                            </select>
+                        </div>
+                        <div class="preset-btns">
+                            <button class="preset-btn" onclick="applyCronPreset('0 * * * *')">每小时</button>
+                            <button class="preset-btn" onclick="applyCronPreset('0 0 * * *')">每天凌晨</button>
+                            <button class="preset-btn" onclick="applyCronPreset('0 2 * * *')">每天2点</button>
+                            <button class="preset-btn" onclick="applyCronPreset('0 0 * * 0')">每周日</button>
+                            <button class="preset-btn" onclick="applyCronPreset('0 0 1 * *')">每月1号</button>
+                            <button class="preset-btn" onclick="applyCronPreset('*/5 * * * *')">每5分钟</button>
+                            <button class="preset-btn" onclick="applyCronPreset('*/15 * * * *')">每15分钟</button>
+                        </div>
+                        <div class="cron-preview" id="cronPreview">0 2 * * *</div>
+                        <div class="cron-desc" id="cronDesc">每天凌晨2点执行</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="apiCard" style="display: none;">
+        <div class="card-header">
+            <span><i class="fas fa-plug"></i> API调用配置</span>
+        </div>
+        <div class="card-body">
+            <div class="api-layout">
+                <div class="api-left">
+                    <div class="mb-2">
+                        <label class="form-label">API地址</label>
+                        <input type="text" class="form-control" id="apiUrl" placeholder="https://api.example.com/endpoint">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">请求头 (JSON格式)</label>
+                        <textarea class="form-control" id="apiHeaders" rows="3" placeholder='{"Content-Type": "application/json"}'></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">请求体</label>
+                        <textarea class="form-control" id="apiBody" rows="4" placeholder="请求body内容"></textarea>
+                    </div>
+                </div>
+                <div class="api-right">
+                    <div class="mb-2">
+                        <label class="form-label">HTTP方法</label>
+                        <select class="form-select" id="apiMethod">
+                            <option value="GET">GET</option>
+                            <option value="POST">POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="DELETE">DELETE</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">生成curl命令:</label>
+                        <div class="code-editor-wrapper">
+                            <div class="code-editor-container" style="min-height: 100px;">
+                                <textarea class="code-editor" id="curlCommand" style="color: #52c41a;" readonly></textarea>
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary mt-2" onclick="generateCurl()">生成curl</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" id="dockerCard" style="display: none;">
+        <div class="card-header">
+            <span><i class="fab fa-docker"></i> Docker命令配置</span>
+        </div>
+        <div class="card-body">
+            <div class="docker-layout">
+                <div class="docker-left">
+                    <div class="mb-2">
+                        <label class="form-label">容器名称/ID</label>
+                        <input type="text" class="form-control" id="dockerContainer" placeholder="容器名称或ID">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">镜像名称</label>
+                        <input type="text" class="form-control" id="dockerImage" placeholder="如: nginx:latest">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">附加参数</label>
+                        <input type="text" class="form-control" id="dockerExtra" placeholder="如: -d --name myapp">
+                    </div>
+                </div>
+                <div class="docker-right">
+                    <div class="mb-2">
+                        <label class="form-label">Docker操作</label>
+                        <select class="form-select" id="dockerAction" onchange="updateDockerCommand()">
+                            <option value="ps">docker ps - 列出容器</option>
+                            <option value="psa">docker ps -a - 列出所有容器</option>
+                            <option value="images">docker images - 列出镜像</option>
+                            <option value="pull">docker pull - 拉取镜像</option>
+                            <option value="run">docker run - 运行容器</option>
+                            <option value="start">docker start - 启动容器</option>
+                            <option value="stop">docker stop - 停止容器</option>
+                            <option value="restart">docker restart - 重启容器</option>
+                            <option value="rm">docker rm - 删除容器</option>
+                            <option value="logs">docker logs - 查看日志</option>
+                            <option value="exec">docker exec - 在容器中执行</option>
+                            <option value="stats">docker stats - 容器统计</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label">生成的命令:</label>
+                        <div class="code-editor-wrapper">
+                            <div class="code-editor-container" style="min-height: 60px;">
+                                <textarea class="code-editor" id="dockerCommand" style="color: #52c41a;" readonly></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body" style="padding: 10px 16px;">
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-secondary" onclick="goBack()">
+                    <i class="fas fa-times"></i> 取消
+                </button>
+                <button type="button" class="btn btn-primary" onclick="saveCommand()">
+                    <i class="fas fa-save"></i> 保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+    <script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+    <script th:inline="javascript">
+        let isEdit = /*[[${command.id != null}]]*/ false;
+
+        if (window.self !== window.top) {
+            document.body.classList.add('in-iframe');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            updateLineNumbers();
+            buildCron();
+            updateDockerCommand();
+
+            const body = document.body;
+            const commandId = body.getAttribute('data-command-id');
+            const commandStatus = body.getAttribute('data-command-status');
+            const fileType = body.getAttribute('data-file-type');
+            const commandDef = body.getAttribute('data-command-definition');
+
+            if (commandId) {
+                document.getElementById('commandId').value = commandId;
+            }
+            if (commandStatus) {
+                document.getElementById('status').value = commandStatus;
+            }
+            if (fileType) {
+                document.getElementById('fileType').value = fileType;
+            }
+            if (commandDef) {
+                document.getElementById('commandDefinition').value = commandDef;
+                updateLineNumbers();
+            }
+        });
+
+        function goBack() {
+            if (window.self !== window.top) {
+                window.parent.postMessage('commandCancelled', '*');
+            } else {
+                window.location.href = '/filemanager/managed-command/list';
+            }
+        }
+
+        function toggleCard(cardId) {
+            const card = document.getElementById(cardId);
+            const header = card.querySelector('.card-header');
+            const body = card.querySelector('.card-body');
+            header.classList.toggle('collapsed');
+            body.classList.toggle('collapsed');
+        }
+
+        function selectType(type) {
+            document.querySelectorAll('.type-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector('.type-btn[data-type="' + type + '"]').classList.add('active');
+            document.getElementById('commandType').value = type;
+
+            document.getElementById('scriptCard').style.display = type === 'SCRIPT' ? 'block' : 'none';
+            document.getElementById('cronCard').style.display = type === 'CRON' ? 'block' : 'none';
+            document.getElementById('apiCard').style.display = type === 'API' ? 'block' : 'none';
+            document.getElementById('dockerCard').style.display = type === 'DOCKER' ? 'block' : 'none';
+
+            if (type === 'CRON') {
+                buildCron();
+            }
+        }
+
+        function updateLineNumbers() {
+            const textarea = document.getElementById('commandDefinition');
+            const lineNumbers = document.getElementById('lineNumbers');
+            const lines = textarea.value.split('\n');
+            let html = '';
+            for (let i = 1; i <= lines.length; i++) {
+                html += '<div>' + i + '</div>';
+            }
+            lineNumbers.innerHTML = html;
+        }
+
+        function syncScroll() {
+            const textarea = document.getElementById('commandDefinition');
+            const lineNumbers = document.getElementById('lineNumbers');
+            lineNumbers.scrollTop = textarea.scrollTop;
+        }
+
+        function insertSnippet(snippet) {
+            const textarea = document.getElementById('commandDefinition');
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            textarea.value = textarea.value.substring(0, start) + snippet + textarea.value.substring(end);
+            textarea.focus();
+            updateLineNumbers();
+            validateCommand();
+        }
+
+        function insertAtCursor(text) {
+            const textarea = document.getElementById('commandDefinition');
+            const start = textarea.selectionStart;
+            textarea.value = textarea.value.substring(0, start) + text + textarea.value.substring(start);
+            textarea.focus();
+            validateCommand();
+        }
+
+        function validateCommand() {
+            const cmd = document.getElementById('commandDefinition').value;
+            if (!cmd.trim()) {
+                document.getElementById('validationPanel').classList.remove('show');
+                return;
+            }
+            fetch('/filemanager/managed-command/api/validate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ commandDefinition: cmd })
+            })
+            .then(r => r.json())
+            .then(result => {
+                document.getElementById('validationPanel').classList.add('show');
+                renderValidationResult(result);
+                renderScriptStats(result);
+            });
+        }
+
+        function renderScriptStats(result) {
+            const s = result.structure || {};
+            document.getElementById('scriptStats').innerHTML =
+                '<div class="stat"><span class="stat-label">行:</span><span class="stat-value">' + (result.lineCount || 0) + '</span></div>' +
+                '<div class="stat"><span class="stat-label">字符:</span><span class="stat-value">' + (result.characterCount || 0) + '</span></div>' +
+                (s.commandCount ? '<div class="stat"><span class="stat-label">命令:</span><span class="stat-value">' + s.commandCount + '</span></div>' : '');
+        }
+
+        function renderValidationResult(result) {
+            const errors = result.errors || [];
+            const warnings = result.warnings || [];
+            let html = '';
+
+            if (errors.length === 0 && warnings.length === 0) {
+                html = '<div class="validation-success"><div class="title"><i class="fas fa-check-circle"></i> 语法正确</div></div>';
+            } else {
+                errors.forEach((e, i) => html += '<div class="validation-error" id="error-' + i + '"><div class="title"><i class="fas fa-times-circle"></i> 错误</div><div class="message">' + e + '</div><button class="close-btn" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button></div>');
+                warnings.forEach((w, i) => html += '<div class="validation-warning" id="warning-' + i + '"><div class="title"><i class="fas fa-exclamation-triangle"></i> 警告</div><div class="message">' + w + '</div><button class="close-btn" onclick="this.parentElement.remove()"><i class="fas fa-times"></i></button></div>');
+            }
+            document.getElementById('validationContent').innerHTML = html;
+        }
+
+        function buildCron() {
+            const minute = document.getElementById('cronMinute').value || '*';
+            const hour = document.getElementById('cronHour').value || '*';
+            const day = document.getElementById('cronDay').value || '*';
+            const month = document.getElementById('cronMonth').value || '*';
+            const week = document.getElementById('cronWeek').value || '*';
+
+            const cron = minute + ' ' + hour + ' ' + day + ' ' + month + ' ' + week;
+            document.getElementById('cronPreview').textContent = cron;
+
+            const cmd = document.getElementById('cronCommand').value.trim();
+            document.getElementById('cronFullEntry').value = cmd ? cron + ' ' + cmd : '';
+
+            document.getElementById('cronDesc').textContent = getCronDesc(minute, hour, day, month, week);
+        }
+
+        function setCronPreset(field, value) {
+            if (value) {
+                document.getElementById('cron' + field.charAt(0).toUpperCase() + field.slice(1)).value = value;
+                buildCron();
+            }
+        }
+
+        function applyCronPreset(cron) {
+            const parts = cron.split(' ');
+            document.getElementById('cronMinute').value = parts[0];
+            document.getElementById('cronHour').value = parts[1];
+            document.getElementById('cronDay').value = parts[2];
+            document.getElementById('cronMonth').value = parts[3];
+            document.getElementById('cronWeek').value = parts[4];
+            buildCron();
+        }
+
+        function getCronDesc(mi, h, d, mon, w) {
+            if (mi === '*' && h === '*' && d === '*' && mon === '*' && w === '*') return '每分钟执行';
+            if (mi === '0' && h === '*' && d === '*' && mon === '*' && w === '*') return '每小时整点执行';
+            if (mi === '0' && h === '0' && d === '*' && mon === '*' && w === '*') return '每天凌晨执行';
+            if (mi === '0' && h === '2' && d === '*' && mon === '*' && w === '*') return '每天凌晨2点执行';
+            if (mi === '*/5' && h === '*' && d === '*' && mon === '*' && w === '*') return '每5分钟执行';
+            if (mi === '*/15' && h === '*' && d === '*' && mon === '*' && w === '*') return '每15分钟执行';
+            if (d === '1' && mon === '*' && w === '*') return '每月1号执行';
+            if (w === '0' && d === '*') return '每周日执行';
+            if (w === '1-5' && d === '*') return '每个工作日执行';
+            return '自定义定时执行';
+        }
+
+        function generateCurl() {
+            const method = document.getElementById('apiMethod').value;
+            const url = document.getElementById('apiUrl').value;
+            const headers = document.getElementById('apiHeaders').value;
+            const body = document.getElementById('apiBody').value;
+
+            if (!url) {
+                alert('请输入API地址');
+                return;
+            }
+
+            let curl = 'curl -X ' + method;
+            if (headers) {
+                try {
+                    const h = JSON.parse(headers);
+                    Object.keys(h).forEach(k => curl += " -H '" + k + ': ' + h[k] + "'");
+                } catch (e) {
+                    curl += " -H '" + headers + "'";
+                }
+            }
+            if (body && (method === 'POST' || method === 'PUT')) {
+                curl += " -d '" + body + "'";
+            }
+            curl += " '" + url + "'";
+            document.getElementById('curlCommand').value = curl;
+        }
+
+        function updateDockerCommand() {
+            const action = document.getElementById('dockerAction').value;
+            const container = document.getElementById('dockerContainer').value;
+            const image = document.getElementById('dockerImage').value;
+            const extra = document.getElementById('dockerExtra').value;
+
+            let cmd = 'docker ' + action.replace('psa', 'ps -a');
+
+            switch (action) {
+                case 'pull': cmd = 'docker pull ' + (image || 'IMAGE'); break;
+                case 'run': cmd = 'docker run ' + extra + ' ' + (image || 'IMAGE'); break;
+                case 'start': case 'stop': case 'restart': case 'rm':
+                case 'logs': case 'exec':
+                    cmd = 'docker ' + action + ' ' + (container || 'CONTAINER') + (action === 'logs' ? ' --tail 100' : '');
+                    if (action === 'exec') cmd += ' /bin/bash';
+                    break;
+                case 'stats': cmd = 'docker stats' + (container ? ' ' + container : ''); break;
+            }
+
+            if (extra && action !== 'run' && action !== 'exec') {
+                cmd += ' ' + extra;
+            }
+
+            document.getElementById('dockerCommand').value = cmd;
+        }
+
+        document.getElementById('dockerAction').addEventListener('change', updateDockerCommand);
+        document.getElementById('dockerContainer').addEventListener('input', updateDockerCommand);
+        document.getElementById('dockerImage').addEventListener('input', updateDockerCommand);
+        document.getElementById('dockerExtra').addEventListener('input', updateDockerCommand);
+
+        function saveCommand() {
+            const commandName = document.getElementById('commandName').value.trim();
+            const commandCode = document.getElementById('commandCode').value.trim();
+            const category = document.getElementById('category').value.trim();
+            const fileType = document.getElementById('fileType').value;
+            const status = document.getElementById('status').value;
+            const description = document.getElementById('description').value.trim();
+            const testServerLocation = document.getElementById('testServerLocation').value.trim();
+            const commandType = document.getElementById('commandType').value;
+
+            let commandDefinition = '';
+
+            if (commandType === 'CRON') {
+                commandDefinition = document.getElementById('cronFullEntry').value;
+            } else if (commandType === 'API') {
+                generateCurl();
+                commandDefinition = document.getElementById('curlCommand').value;
+            } else if (commandType === 'DOCKER') {
+                updateDockerCommand();
+                commandDefinition = document.getElementById('dockerCommand').value;
+            } else {
+                commandDefinition = document.getElementById('commandDefinition').value.trim();
+            }
+
+            if (!commandName) { alert('请输入命令名称'); return; }
+            if (!commandCode) { alert('请输入命令编码'); return; }
+            if (!/^[a-zA-Z0-9_]+$/.test(commandCode)) { alert('命令编码只能包含字母、数字和下划线'); return; }
+            if (!commandDefinition) { alert('请输入命令定义'); return; }
+
+            const command = {
+                commandName, commandCode, category, fileType, status,
+                description: description || null,
+                testServerLocation: testServerLocation || null,
+                commandDefinition
+            };
+
+            const commandId = document.getElementById('commandId').value;
+            if (commandId) command.id = parseInt(commandId);
+
+            fetch('/filemanager/managed-command/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(command)
+            })
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    alert('保存成功');
+                    if (window.self !== window.top) {
+                        window.parent.postMessage('commandSaved', '*');
+                    } else {
+                        goBack();
+                    }
+                } else {
+                    alert('保存失败: ' + (result.message || '未知错误'));
+                }
+            });
+        }
+    </script>
+</body>
+</html>

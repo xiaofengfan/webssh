@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件管理器 - 终端</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .sidebar {
+            height: 100vh;
+            background-color: #212529;
+            color: #fff;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 250px;
+            padding-top: 20px;
+            z-index: 1000;
+        }
+
+        .sidebar .nav-link {
+            color: #adb5bd;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin: 5px 0;
+        }
+
+        .sidebar .nav-link:hover {
+            background-color: #343a40;
+            color: #fff;
+        }
+
+        .sidebar .nav-link.active {
+            background-color: #0d6efd;
+            color: #fff;
+        }
+
+        .sidebar .nav-link i {
+            margin-right: 10px;
+        }
+
+        .sidebar .sidebar-header {
+            padding: 0 15px 20px;
+            border-bottom: 1px solid #495057;
+            margin-bottom: 20px;
+        }
+
+        .sidebar .sidebar-header h3 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .main-content {
+
+            padding: 20px;
+        }
+
+        .breadcrumb {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .breadcrumb-item.active {
+            color: #6c757d;
+        }
+
+        .card {
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 15px;
+        }
+
+        .card-header {
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+            border-radius: 8px 8px 0 0;
+            padding: 12px 15px;
+        }
+
+        .card-body {
+            padding: 15px;
+        }
+
+        .terminal-container {
+            background-color: #212529;
+            color: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            height: 800px;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .terminal-output {
+            margin-bottom: 10px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .terminal-prompt {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .prompt-user {
+            color: #98c379;
+            font-weight: bold;
+        }
+
+        .prompt-host {
+            color: #61afef;
+            font-weight: bold;
+        }
+
+        .prompt-path {
+            color: #e5c07b;
+            font-weight: bold;
+        }
+
+        .prompt-symbol {
+            color: #f8f9fa;
+            margin-right: 5px;
+        }
+
+        .terminal-input {
+            background-color: transparent;
+            border: none;
+            color: #f8f9fa;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            outline: none;
+            flex-grow: 1;
+            padding: 0;
+            margin: 0;
+        }
+
+        .terminal-input:focus {
+            outline: none;
+        }
+
+        .terminal-error {
+            color: #e06c75;
+        }
+
+        .terminal-success {
+            color: #98c379;
+        }
+
+        .terminal-warning {
+            color: #e5c07b;
+        }
+
+        .terminal-info {
+            color: #61afef;
+        }
+
+        .command-history {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            padding: 5px 10px;
+            border-bottom: 1px solid #e9ecef;
+            cursor: pointer;
+        }
+
+        .history-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .history-command {
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-weight: 500;
+        }
+
+        .history-time {
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+
+        .history-status {
+            float: right;
+        }
+
+        .btn {
+            border-radius: 4px;
+        }
+
+        .btn-outline-primary {
+            color: #0d6efd;
+            border-color: #0d6efd;
+        }
+
+        .btn-outline-primary:hover {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+            color: #fff;
+        }
+
+        .btn-outline-secondary {
+            color: #6c757d;
+            border-color: #6c757d;
+        }
+
+        .btn-outline-secondary:hover {
+            background-color: #6c757d;
+            border-color: #6c757d;
+            color: #fff;
+        }
+
+        .btn-sm {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .tab-content {
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .nav-tabs {
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .nav-tabs .nav-link {
+            border: 1px solid transparent;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            padding: 8px 12px;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: #495057;
+            background-color: #fff;
+            border-color: #dee2e6 #dee2e6 #fff;
+        }
+
+        .alert {
+            border-radius: 8px;
+            margin-bottom: 15px;
+            padding: 10px 15px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- 侧边栏 -->
+
+
+<!-- 主内容区 -->
+<div class="main-content">
+    <!-- 面包屑 -->
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/filemanager/">首页</a></li>
+            <li class="breadcrumb-item active" aria-current="page">终端</li>
+        </ol>
+    </nav>
+
+    <!-- 提示信息 -->
+    <div th:if="${message}" class="alert alert-success" role="alert">
+        <i class="fas fa-check-circle mr-2"></i> <span th:text="${message}"></span>
+    </div>
+    <div th:if="${error}" class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle mr-2"></i> <span th:text="${error}"></span>
+    </div>
+
+    <!-- 终端标签页 -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">命令终端</h5>
+        </div>
+        <div class="card-body p-0">
+            <ul class="nav nav-tabs">
+                <li class="nav-item">
+                    <a class="nav-link active" data-bs-toggle="tab" href="#terminal-tab">终端</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="tab" href="#history-tab">命令历史</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="tab" href="#aliases-tab">命令别名</a>
+                </li>
+            </ul>
+            <div class="tab-content">
+                <!-- 终端标签页 -->
+                <div class="tab-pane fade show active" id="terminal-tab">
+                    <div class="terminal-container" id="terminal-output">
+                        <div class="terminal-output terminal-info">
+                            欢迎使用Web终端。输入'help'查看可用命令。
+                        </div>
+                        <div class="terminal-prompt">
+                            <span class="prompt-user">user</span>
+                            <span class="prompt-symbol">@</span>
+                            <span class="prompt-host">server</span>
+                            <span class="prompt-symbol">:</span>
+                            <span class="prompt-path">~</span>
+                            <span class="prompt-symbol">$</span>
+                            <input type="text" class="terminal-input" id="command-input" autofocus>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <div class="input-group">
+                            <button type="button" class="btn btn-outline-secondary" onclick="clearTerminal()">
+                                <i class="fas fa-trash-alt mr-2"></i> 清空
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary" onclick="showHelp()">
+                                <i class="fas fa-question-circle mr-2"></i> 帮助
+                            </button>
+                            <div class="input-group-text ms-auto">按Enter执行命令</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 命令历史标签页 -->
+                <div class="tab-pane fade" id="history-tab">
+                    <div class="command-history">
+                        <div th:each="item : ${history}" class="history-item" onclick="executeHistoryCommand('[[${item.command}]]')">
+                            <div class="history-command" th:text="${item.command}"></div>
+                            <div class="d-flex justify-content-between">
+                                <span class="history-time" th:text="${item.formattedExecutionTime}"></span>
+                                <span class="history-status">
+                                        <i th:class="${item.success ? 'fas fa-check-circle text-success' : 'fas fa-times-circle text-danger'}"></i>
+                                    </span>
+                            </div>
+                        </div>
+                        <div th:if="${history.isEmpty()}" class="text-center py-3 text-muted">
+                            暂无命令历史记录
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 命令别名标签页 -->
+                <div class="tab-pane fade" id="aliases-tab">
+                    <div class="mb-3">
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createAliasModal">
+                            <i class="fas fa-plus mr-2"></i> 创建别名
+                        </button>
+                    </div>
+                    <div class="command-history">
+                        <div th:each="alias : ${aliases}" class="history-item">
+                            <div class="history-command">
+                                <span class="text-primary font-weight-bold" th:text="${alias.name}"></span>
+                                <span class="text-muted mx-2">→</span>
+                                <span th:text="${alias.command}"></span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span class="history-time" th:text="${alias.description}"></span>
+                                <button type="button" class="btn btn-sm btn-outline-danger" th:onclick="deleteAlias('[[${alias.name}]]')">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div th:if="${aliases.isEmpty()}" class="text-center py-3 text-muted">
+                            暂无命令别名
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 创建别名模态框 -->
+<div class="modal fade" id="createAliasModal" tabindex="-1" aria-labelledby="createAliasModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createAliasModalLabel">创建命令别名</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="alias-name" class="form-label">别名名称</label>
+                    <input type="text" class="form-control" id="alias-name" required>
+                    <div class="form-text">为别名输入一个简短的名称</div>
+                </div>
+                <div class="form-group">
+                    <label for="alias-command" class="form-label">命令</label>
+                    <input type="text" class="form-control" id="alias-command" required>
+                    <div class="form-text">输入要执行的完整命令</div>
+                </div>
+                <div class="form-group">
+                    <label for="alias-description" class="form-label">描述（可选）</label>
+                    <input type="text" class="form-control" id="alias-description">
+                    <div class="form-text">为别名输入一个描述</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="createAlias()">创建别名</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bootstrap Bundle with Popper -->
+
+<script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+<script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+
+
+
+<script>
+    // 终端功能
+    $(document).ready(function() {
+        // 页面加载时聚焦到命令输入框
+        $('#command-input').focus();
+
+        // 处理命令输入
+        $('#command-input').keydown(function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                executeCommand();
+            }
+        });
+    });
+
+    // 执行命令
+    function executeCommand() {
+        const commandInput = $('#command-input');
+        const command = commandInput.val().trim();
+
+        if (command === '') return;
+
+        // 将命令添加到终端输出
+        addToTerminal('<span class="prompt-user">user</span><span class="prompt-symbol">@</span><span class="prompt-host">server</span><span class="prompt-symbol">:</span><span class="prompt-path">~</span><span class="prompt-symbol">$</span> ' + command, false);
+
+        // 清空输入
+        commandInput.val('');
+
+        // 显示加载提示
+        addToTerminal('<span class="terminal-info">执行中...</span>', true);
+
+        // 通过AJAX执行命令
+        $.post('/filemanager/command/execute', { command: command }, function(result) {
+            // 移除加载提示
+            $('#terminal-output .terminal-output:last').remove();
+
+            // 将命令结果添加到终端
+            if (result.success) {
+                addToTerminal(result.output, true);
+            } else {
+                addToTerminal('<span class="terminal-error">' + result.output + '</span>', false);
+            }
+
+            // 滚动到底部
+            scrollToBottom();
+
+            // 刷新命令历史
+            refreshCommandHistory();
+        }).fail(function() {
+            // 移除加载提示
+            $('#terminal-output .terminal-output:last').remove();
+
+            // 添加错误信息
+            addToTerminal('<span class="terminal-error">执行命令出错，请重试。</span>', false);
+
+            // 滚动到底部
+            scrollToBottom();
+        });
+    }
+
+    // 添加文本到终端输出
+    // 添加文本到终端输出
+    // 添加文本到终端输出
+    function addToTerminal(text, isOutput) {
+        const terminalOutput = $('#terminal-output');
+        const outputDiv = $('<div>').addClass('terminal-output');
+
+        if (isOutput) {
+            // 对于输出内容，直接使用text()方法保留原始格式
+            // 利用CSS的white-space: pre-wrap属性来处理换行
+            outputDiv.text(text);
+        } else {
+            // 对于命令行和信息，使用html()方法设置样式
+            outputDiv.html('<span class="terminal-info">' + text + '</span>');
+        }
+
+        // 插入到提示之前
+        outputDiv.insertBefore(terminalOutput.find('.terminal-prompt'));
+    }
+
+
+
+    // 滚动终端输出到底部
+    function scrollToBottom() {
+        const terminalOutput = $('#terminal-output');
+        terminalOutput.scrollTop(terminalOutput[0].scrollHeight);
+    }
+
+    // 清空终端
+    function clearTerminal() {
+        // 保留欢迎信息和提示
+        const welcomeMessage = $('#terminal-output .terminal-output:first');
+        const prompt = $('#terminal-output .terminal-prompt');
+
+        // 清空所有其他元素
+        $('#terminal-output').empty();
+
+        // 添加回欢迎信息和提示
+        $('#terminal-output').append(welcomeMessage);
+        $('#terminal-output').append(prompt);
+
+        // 聚焦到命令输入框
+        $('#command-input').focus();
+    }
+
+    // 显示帮助
+    function showHelp() {
+        const helpText = `
+<span class="terminal-info">可用命令：</span>
+<span class="terminal-info">-------------------</span>
+<span class="terminal-info">通用命令：</span>
+<span class="terminal-info">help - 显示此帮助信息</span>
+<span class="terminal-info">clear - 清空终端</span>
+<span class="terminal-info"></span>
+<span class="terminal-info">文件命令：</span>
+<span class="terminal-info">ls [路径] - 列出文件和目录（Linux）</span>
+<span class="terminal-info">dir [路径] - 列出文件和目录（Windows）</span>
+<span class="terminal-info">cd [路径] - 切换目录</span>
+<span class="terminal-info">pwd - 显示当前工作目录</span>
+<span class="terminal-info">cat [文件] - 显示文件内容（Linux）</span>
+<span class="terminal-info">type [文件] - 显示文件内容（Windows）</span>
+<span class="terminal-info">mkdir [目录] - 创建目录</span>
+<span class="terminal-info">touch [文件] - 创建文件（Linux）</span>
+<span class="terminal-info">echo. > [文件] - 创建文件（Windows）</span>
+<span class="terminal-info">rm [文件/目录] - 删除文件或目录（Linux）</span>
+<span class="terminal-info">del [文件] - 删除文件（Windows）</span>
+<span class="terminal-info">cp [源] [目标] - 复制文件或目录（Linux）</span>
+<span class="terminal-info">xcopy [源] [目标] - 复制文件或目录（Windows）</span>
+<span class="terminal-info">mv [源] [目标] - 移动文件或目录（Linux）</span>
+<span class="terminal-info">move [源] [目标] - 移动文件或目录（Windows）</span>
+<span class="terminal-info"></span>
+<span class="terminal-info">系统命令：</span>
+<span class="terminal-info">top - 显示运行中的进程（Linux）</span>
+<span class="terminal-info">tasklist - 显示运行中的进程（Windows）</span>
+<span class="terminal-info">ps - 列出进程（Linux）</span>
+<span class="terminal-info">wmic - Windows管理命令行工具</span>
+<span class="terminal-info">df -h - 显示磁盘使用情况（Linux）</span>
+<span class="terminal-info">free -m - 显示内存使用情况（Linux）</span>
+<span class="terminal-info">ifconfig - 显示网络接口（Linux）</span>
+<span class="terminal-info">ipconfig - 显示网络接口（Windows）</span>
+<span class="terminal-info">netstat - 显示网络连接</span>
+<span class="terminal-info">whoami - 显示当前用户</span>
+<span class="terminal-info">uptime - 显示系统运行时间（Linux）</span>
+<span class="terminal-info"></span>
+<span class="terminal-info">注意：并非所有系统命令都可用。</span>
+            `;
+
+        addToTerminal(helpText, false);
+        scrollToBottom();
+    }
+
+    // 执行历史命令
+    function executeHistoryCommand(command) {
+        $('#command-input').val(command);
+        $('#command-input').focus();
+
+        // 切换到终端标签页
+        $('#terminal-tab').tab('show');
+    }
+
+    // 刷新命令历史
+    function refreshCommandHistory() {
+        $.get('/filemanager/command/history', function(data) {
+            const historyContainer = $('#history-tab .command-history');
+            historyContainer.empty();
+
+            if (data.length === 0) {
+                historyContainer.append('<div class="text-center py-3 text-muted">暂无命令历史记录</div>');
+                return;
+            }
+
+            data.forEach(function(item) {
+                const statusClass = item.success ? 'fas fa-check-circle text-success' : 'fas fa-times-circle text-danger';
+
+                const historyItem = $('<div>')
+                    .addClass('history-item')
+                    .attr('onclick', `executeHistoryCommand('${item.command}')`)
+                    .append($('<div>').addClass('history-command').text(item.command))
+                    .append($('<div>').addClass('d-flex justify-content-between')
+                        .append($('<span>').addClass('history-time').text(item.formattedExecutionTime))
+                        .append($('<span>').addClass('history-status')
+                            .append($('<i>').addClass(statusClass))
+                        )
+                    );
+
+                historyContainer.append(historyItem);
+            });
+        });
+    }
+
+    // 创建命令别名
+    function createAlias() {
+        const name = $('#alias-name').val().trim();
+        const command = $('#alias-command').val().trim();
+        const description = $('#alias-description').val().trim();
+
+        if (name === '' || command === '') {
+            alert('请输入别名名称和命令');
+            return;
+        }
+
+        $.post('/filemanager/command/alias/create', {
+            name: name,
+            command: command,
+            description: description
+        }, function(success) {
+            if (success) {
+                // 关闭模态框
+                $('#createAliasModal').modal('hide');
+
+                // 清空表单
+                $('#alias-name').val('');
+                $('#alias-command').val('');
+                $('#alias-description').val('');
+
+                // 刷新别名
+                refreshCommandAliases();
+
+                // 显示成功消息
+                alert('别名创建成功');
+            } else {
+                alert('创建别名失败，请重试。');
+            }
+        }).fail(function() {
+            alert('创建别名出错，请重试。');
+        });
+    }
+
+    // 删除命令别名
+    function deleteAlias(name) {
+        if (confirm(`确定要删除别名 '${name}' 吗？`)) {
+            $.post('/filemanager/command/alias/delete', { name: name }, function(success) {
+                if (success) {
+                    // 刷新别名
+                    refreshCommandAliases();
+                } else {
+                    alert('删除别名失败，请重试。');
+                }
+            }).fail(function() {
+                alert('删除别名出错，请重试。');
+            });
+        }
+    }
+
+    // 刷新命令别名
+    function refreshCommandAliases() {
+        $.get('/filemanager/command/aliases', function(data) {
+            const aliasesContainer = $('#aliases-tab .command-history');
+            aliasesContainer.empty();
+
+            if (data.length === 0) {
+                aliasesContainer.append('<div class="text-center py-3 text-muted">暂无命令别名</div>');
+                return;
+            }
+
+            data.forEach(function(alias) {
+                const aliasItem = $('<div>')
+                    .addClass('history-item')
+                    .append($('<div>').addClass('history-command')
+                        .append($('<span>').addClass('text-primary font-weight-bold').text(alias.name))
+                        .append($('<span>').addClass('text-muted mx-2').text('→'))
+                        .append($('<span>').text(alias.command))
+                    )
+                    .append($('<div>').addClass('d-flex justify-content-between')
+                        .append(alias.description ? $('<span>').addClass('history-time').text(alias.description) : '')
+                        .append($('<button>').attr('type', 'button').addClass('btn btn-sm btn-outline-danger')
+                            .attr('onclick', `deleteAlias('${alias.name}')`)
+                            .append($('<i>').addClass('fas fa-trash-alt'))
+                        )
+                    );
+
+                aliasesContainer.append(aliasItem);
+            });
+        });
+    }
+</script>
+</body>
+</html>

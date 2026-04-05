@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>日志管理</title>
+    <link rel="stylesheet" href="/webjars/bootstrap/5.2.3/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/webjars/datatables/1.13.4/css/dataTables.bootstrap5.min.css">
+    <script src="/webjars/jquery/3.6.4/jquery.min.js"></script>
+    <script src="/webjars/bootstrap/5.2.3/js/bootstrap.bundle.min.js"></script>
+    <script src="/webjars/datatables/1.13.4/js/jquery.dataTables.min.js"></script>
+    <script src="/webjars/datatables/1.13.4/js/dataTables.bootstrap5.min.js"></script>
+    <style>
+        .result-success {
+            color: #10b981;
+        }
+        .result-failure {
+            color: #ef4444;
+        }
+        .result-timeout {
+            color: #f59e0b;
+        }
+        .log-card {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <h1 class="mb-4">日志管理</h1>
+        
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title">日志查询</h5>
+            </div>
+            <div class="card-body">
+                <form action="/logs/search" method="post">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="serviceName">应用名称</label>
+                                <input type="text" class="form-control" id="serviceName" name="serviceName" th:value="${serviceName}">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="serverName">服务器名称</label>
+                                <input type="text" class="form-control" id="serverName" name="serverName" th:value="${serverName}">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="logType">日志类型</label>
+                                <select class="form-control" id="logType" name="logType" th:value="${logType}">
+                                    <option value="">全部</option>
+                                    <option value="monitor">监测日志</option>
+                                    <option value="handling">处理日志</option>
+                                    <option value="notification">通知日志</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label for="timeRange">时间范围</label>
+                                <div class="input-group">
+                                    <input type="datetime-local" class="form-control" id="startTime" name="startTime" th:value="${startTime}">
+                                    <span class="input-group-text">至</span>
+                                    <input type="datetime-local" class="form-control" id="endTime" name="endTime" th:value="${endTime}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-md-12 text-end">
+                            <button type="submit" class="btn btn-primary">查询</button>
+                            <a href="/logs/index" class="btn btn-secondary ms-2">重置</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card log-card">
+                    <div class="card-header">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5 class="card-title">监测日志</h5>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <a href="/logs/monitor" class="btn btn-sm btn-info">查看全部</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <table id="monitorTable" class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>检查时间</th>
+                                    <th>应用名称</th>
+                                    <th>状态</th>
+                                    <th>响应时间(ms)</th>
+                                    <th>状态码</th>
+                                    <th>错误信息</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="result : ${monitorResults}">
+                                    <td th:text="${result.checkTime}"></td>
+                                    <td th:text="${result.service.name}"></td>
+                                    <td>
+                                        <span th:classappend="${result.status == 'success' ? 'result-success' : result.status == 'failure' ? 'result-failure' : 'result-timeout'}" th:text="${result.status == 'success' ? '成功' : result.status == 'failure' ? '失败' : '超时'}"></span>
+                                    </td>
+                                    <td th:text="${result.responseTime}"></td>
+                                    <td th:text="${result.actualStatusCode}"></td>
+                                    <td th:text="${result.errorMessage}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card log-card">
+                    <div class="card-header">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5 class="card-title">处理日志</h5>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <a href="/logs/handling" class="btn btn-sm btn-info">查看全部</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <table id="handlingTable" class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>处理时间</th>
+                                    <th>应用名称</th>
+                                    <th>操作类型</th>
+                                    <th>状态</th>
+                                    <th>执行时间(ms)</th>
+                                    <th>操作详情</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="record : ${handlingRecords}">
+                                    <td th:text="${record.handlingTime}"></td>
+                                    <td th:text="${record.service.name}"></td>
+                                    <td th:text="${record.actionType == 'restart' ? '重启' : record.actionType}"></td>
+                                    <td>
+                                        <span th:classappend="${record.status == 'success' ? 'result-success' : record.status == 'failure' ? 'result-failure' : 'result-timeout'}" th:text="${record.status == 'success' ? '成功' : record.status == 'failure' ? '失败' : record.status}"></span>
+                                    </td>
+                                    <td th:text="${record.executionTime}"></td>
+                                    <td th:text="${record.actionDetails}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card log-card">
+                    <div class="card-header">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5 class="card-title">通知日志</h5>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <a href="/logs/notification" class="btn btn-sm btn-info">查看全部</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <table id="notificationTable" class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>通知时间</th>
+                                    <th>应用名称</th>
+                                    <th>通知类型</th>
+                                    <th>状态</th>
+                                    <th>接收人</th>
+                                    <th>主题</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="record : ${notificationRecords}">
+                                    <td th:text="${record.notificationTime}"></td>
+                                    <td th:text="${record.service.name}"></td>
+                                    <td th:text="${record.notificationType}"></td>
+                                    <td>
+                                        <span th:classappend="${record.status == 'success' ? 'result-success' : record.status == 'failure' ? 'result-failure' : 'result-timeout'}" th:text="${record.status == 'success' ? '成功' : record.status == 'failure' ? '失败' : record.status}"></span>
+                                    </td>
+                                    <td th:text="${record.recipients}"></td>
+                                    <td th:text="${record.subject}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        $(document).ready(function() {
+            $('#monitorTable').DataTable();
+            $('#handlingTable').DataTable();
+            $('#notificationTable').DataTable();
+        });
+    </script>
+</body>
+</html>

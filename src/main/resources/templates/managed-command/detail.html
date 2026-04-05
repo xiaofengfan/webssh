@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>命令详情</title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .page-header h3 {
+            margin: 0 0 8px 0;
+            font-size: 20px;
+        }
+
+        .page-header p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .card {
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            border: none;
+        }
+
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 16px 20px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .info-item {
+            margin-bottom: 16px;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #595959;
+            margin-bottom: 4px;
+        }
+
+        .info-value {
+            color: #262626;
+        }
+
+        .code-block {
+            background: #f5f5f5;
+            padding: 12px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+            border: 1px solid #e8e8e8;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 12px;
+        }
+
+        .status-new {
+            background-color: #e6f7ff;
+            color: #1890ff;
+            border: 1px solid #91d5ff;
+        }
+
+        .status-testing {
+            background-color: #fff7e6;
+            color: #fa8c16;
+            border: 1px solid #ffd591;
+        }
+
+        .status-published {
+            background-color: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+
+        .btn-action {
+            padding: 8px 16px;
+            font-size: 14px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 8px;
+        }
+
+        .btn-primary-custom {
+            background: #1890ff;
+            color: white;
+        }
+
+        .btn-primary-custom:hover {
+            background: #096dd9;
+        }
+
+        .btn-success-custom {
+            background: #52c41a;
+            color: white;
+        }
+
+        .btn-success-custom:hover {
+            background: #389e0d;
+        }
+
+        .btn-warning-custom {
+            background: #faad14;
+            color: white;
+        }
+
+        .btn-warning-custom:hover {
+            background: #d87700;
+        }
+
+        .btn-info-custom {
+            background: #e6f7ff;
+            color: #1890ff;
+        }
+
+        .btn-info-custom:hover {
+            background: #bae7ff;
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table thead th {
+            background-color: #fafafa;
+            border-bottom: 2px solid #f0f0f0;
+            font-weight: 600;
+            color: #262626;
+            font-size: 14px;
+            padding: 12px;
+        }
+
+        .table tbody td {
+            padding: 12px;
+            vertical-align: middle;
+            font-size: 14px;
+        }
+
+        .modal .form-label {
+            font-weight: 500;
+        }
+
+        body.in-iframe .sidebar {
+            display: none !important;
+        }
+
+        body.in-iframe .main-content {
+            margin-left: 0 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h3><i class="fas fa-terminal"></i> <span id="commandTitle">命令详情</span></h3>
+                <p>查看和管理命令信息</p>
+            </div>
+            <div>
+                <button class="btn btn-light" onclick="goBack()">
+                    <i class="fas fa-arrow-left"></i> 返回列表
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <span><i class="fas fa-info-circle"></i> 基本信息</span>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <div class="info-label">命令名称</div>
+                                <div class="info-value" id="commandName">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <div class="info-label">命令编码</div>
+                                <div class="info-value" id="commandCode">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <div class="info-label">分类</div>
+                                <div class="info-value" id="category">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <div class="info-label">状态</div>
+                                <div class="info-value" id="status">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <div class="info-label">测试服务器</div>
+                                <div class="info-value" id="testServerLocation">-</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="info-item">
+                                <div class="info-label">发布节点数</div>
+                                <div class="info-value" id="publishNodeCount">0</div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="info-item">
+                                <div class="info-label">描述</div>
+                                <div class="info-value" id="description">-</div>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="info-item">
+                                <div class="info-label">命令定义 (Shell)</div>
+                                <div class="code-block" id="commandDefinition">-</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <span><i class="fas fa-cogs"></i> 操作</span>
+                </div>
+                <div class="card-body">
+                    <button class="btn-action btn-warning-custom w-100 mb-3" id="btnTest" onclick="showTestModal()">
+                        <i class="fas fa-vial"></i> 测试命令
+                    </button>
+                    <button class="btn-action btn-success-custom w-100 mb-3" id="btnPublish" onclick="showPublishModal()">
+                        <i class="fas fa-upload"></i> 发布命令
+                    </button>
+                    <button class="btn-action btn-info-custom w-100 mb-3" onclick="showExecuteModal()">
+                        <i class="fas fa-play"></i> 执行命令
+                    </button>
+                    <button class="btn-action btn-primary-custom w-100" onclick="editCurrentCommand()">
+                        <i class="fas fa-edit"></i> 编辑命令
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span><i class="fas fa-history"></i> 发布记录</span>
+                </div>
+                <div class="card-body" id="publishRecordsContainer">
+                    <div class="text-center text-muted">
+                        <i class="fas fa-spinner fa-spin"></i> 加载中...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="testModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-vial"></i> 测试命令</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="testCommandId">
+                    <div class="mb-3">
+                        <label class="form-label">测试服务器位置</label>
+                        <input type="text" class="form-control" id="testServerLocationInput" placeholder="格式: IP:端口，如 192.168.1.100:22">
+                        <div class="form-text">输入格式：IP:端口号</div>
+                    </div>
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> 测试将会在选定的服务器上执行该命令，验证命令是否正确。
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-warning" onclick="confirmTest()">开始测试</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="publishModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-upload"></i> 发布命令</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="publishCommandId">
+                    <div class="mb-3">
+                        <label class="form-label">选择服务器 *</label>
+                        <select class="form-select" id="publishServerId">
+                            <option value="">请选择服务器</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">发布文件位置</label>
+                        <input type="text" class="form-control" id="deployPathInput" placeholder="如: /opt/scripts/">
+                        <div class="form-text">命令将部署到服务器的指定目录</div>
+                    </div>
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i> 发布后命令将可以在选定的服务器上执行，并记录发布日志。
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-success" onclick="confirmPublish()">确认发布</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="executeModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-play"></i> 执行命令</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="executeCommandId">
+                    <div class="mb-3">
+                        <label class="form-label">选择服务器 *</label>
+                        <select class="form-select" id="executeServerId">
+                            <option value="">请选择服务器</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">命令预览</label>
+                        <div class="code-block" id="executeCommandPreview">-</div>
+                    </div>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 执行命令后将在服务器上直接运行，请确认命令正确性。
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="confirmExecute()">执行</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="resultModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-terminal"></i> 执行结果</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">服务器: <span id="resultServerName">-</span></label>
+                    </div>
+                    <div class="code-block" id="executeResult" style="max-height: 400px; overflow-y: auto;">-</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+    <script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+    <script>
+        let commandId;
+        let currentCommand = null;
+        let allServers = [];
+        let testModal, publishModal, executeModal, resultModal;
+
+        const commandStatusMap = {
+            'NEW': { class: 'status-new', text: '新建' },
+            'TESTING': { class: 'status-testing', text: '测试' },
+            'PUBLISHED': { class: 'status-published', text: '已发布' }
+        };
+
+        if (window.self !== window.top) {
+            document.body.classList.add('in-iframe');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            testModal = new bootstrap.Modal(document.getElementById('testModal'));
+            publishModal = new bootstrap.Modal(document.getElementById('publishModal'));
+            executeModal = new bootstrap.Modal(document.getElementById('executeModal'));
+            resultModal = new bootstrap.Modal(document.getElementById('resultModal'));
+
+            const pathParts = window.location.pathname.split('/');
+            commandId = parseInt(pathParts[pathParts.length - 1]);
+
+            loadCommandDetail();
+            loadServers();
+        });
+
+        function loadCommandDetail() {
+            fetch('/filemanager/managed-command/api/all')
+                .then(response => response.json())
+                .then(data => {
+                    currentCommand = data.find(c => c.id === commandId);
+                    if (!currentCommand) {
+                        alert('命令不存在');
+                        goBack();
+                        return;
+                    }
+                    displayCommandDetail(currentCommand);
+                    loadPublishRecords();
+                });
+        }
+
+        function displayCommandDetail(cmd) {
+            document.getElementById('commandTitle').textContent = cmd.commandName || '命令详情';
+            document.getElementById('commandName').textContent = cmd.commandName || '-';
+            document.getElementById('commandCode').textContent = cmd.commandCode || '-';
+            document.getElementById('category').textContent = cmd.category || '-';
+            document.getElementById('testServerLocation').textContent = cmd.testServerLocation || '-';
+            document.getElementById('publishNodeCount').textContent = cmd.publishNodeCount || 0;
+            document.getElementById('description').textContent = cmd.description || '-';
+            document.getElementById('commandDefinition').textContent = cmd.commandDefinition || '-';
+
+            const statusInfo = commandStatusMap[cmd.status] || commandStatusMap['NEW'];
+            document.getElementById('status').innerHTML = '<span class="status-badge ' + statusInfo.class + '">' + statusInfo.text + '</span>';
+
+            const btnTest = document.getElementById('btnTest');
+            const btnPublish = document.getElementById('btnPublish');
+
+            if (cmd.status === 'NEW' || cmd.status === 'TESTING') {
+                btnTest.style.display = 'inline-block';
+            } else {
+                btnTest.style.display = 'none';
+            }
+
+            if (cmd.status === 'TESTING') {
+                btnPublish.style.display = 'inline-block';
+            } else {
+                btnPublish.style.display = 'none';
+            }
+        }
+
+        function loadServers() {
+            fetch('/filemanager/managed-command/api/servers')
+                .then(response => response.json())
+                .then(data => {
+                    allServers = data;
+                    const publishSelect = document.getElementById('publishServerId');
+                    const executeSelect = document.getElementById('executeServerId');
+
+                    let optionsHtml = '<option value="">请选择服务器</option>';
+                    data.forEach(server => {
+                        optionsHtml += '<option value="' + server.id + '">' + server.serverName + ' (' + server.ipAddress + ')</option>';
+                    });
+
+                    publishSelect.innerHTML = optionsHtml;
+                    executeSelect.innerHTML = optionsHtml;
+                });
+        }
+
+        function loadPublishRecords() {
+            fetch('/filemanager/managed-command/api/publish-records/' + commandId)
+                .then(response => response.json())
+                .then(data => {
+                    const container = document.getElementById('publishRecordsContainer');
+                    if (data.length === 0) {
+                        container.innerHTML = '<div class="text-center text-muted"><i class="fas fa-inbox"></i><p>暂无发布记录</p></div>';
+                        return;
+                    }
+
+                    let html = '<div class="list-group list-group-flush">';
+                    data.forEach(record => {
+                        html += '<div class="list-group-item px-0">';
+                        html += '<div class="d-flex justify-content-between align-items-center">';
+                        html += '<div>';
+                        html += '<strong>' + (record.serverName || '-') + '</strong>';
+                        html += '<br><small class="text-muted">' + (record.serverIp || '-') + '</small>';
+                        html += '</div>';
+                        html += '<span class="badge bg-' + (record.status === 'success' ? 'success' : 'danger') + '">' + (record.status === 'success' ? '成功' : '失败') + '</span>';
+                        html += '</div>';
+                        html += '<div class="mt-2">';
+                        html += '<small class="text-muted">发布于: ' + (record.publishTime ? new Date(record.publishTime).toLocaleString() : '-') + '</small>';
+                        html += '</div>';
+                        if (record.deployPath) {
+                            html += '<div><small class="text-muted">位置: ' + record.deployPath + '</small></div>';
+                        }
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                    container.innerHTML = html;
+                });
+        }
+
+        function goBack() {
+            window.location.href = '/filemanager/managed-command/list';
+        }
+
+        function showTestModal() {
+            document.getElementById('testCommandId').value = commandId;
+            document.getElementById('testServerLocationInput').value = currentCommand?.testServerLocation || '';
+            testModal.show();
+        }
+
+        function confirmTest() {
+            const testServerLocation = document.getElementById('testServerLocationInput').value;
+
+            fetch('/filemanager/managed-command/test', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    commandId: commandId,
+                    testServerLocation: testServerLocation
+                })
+            })
+            .then(response => response.json())
+            .then(result => {
+                alert(result.success ? '测试已启动' : '测试启动失败: ' + result.message);
+                if (result.success) {
+                    testModal.hide();
+                    loadCommandDetail();
+                }
+            });
+        }
+
+        function showPublishModal() {
+            document.getElementById('publishCommandId').value = commandId;
+            document.getElementById('deployPathInput').value = '';
+            publishModal.show();
+        }
+
+        function confirmPublish() {
+            const serverId = document.getElementById('publishServerId').value;
+            const deployPath = document.getElementById('deployPathInput').value;
+
+            if (!serverId) {
+                alert('请选择服务器');
+                return;
+            }
+
+            fetch('/filemanager/managed-command/publish', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    commandId: commandId,
+                    serverId: parseInt(serverId),
+                    deployPath: deployPath
+                })
+            })
+            .then(response => response.json())
+            .then(result => {
+                alert(result.success ? '发布成功' : '发布失败: ' + result.message);
+                if (result.success) {
+                    publishModal.hide();
+                    loadCommandDetail();
+                }
+            });
+        }
+
+        function showExecuteModal() {
+            document.getElementById('executeCommandId').value = commandId;
+            document.getElementById('executeCommandPreview').textContent = currentCommand?.commandDefinition || '-';
+            executeModal.show();
+        }
+
+        function confirmExecute() {
+            const serverId = document.getElementById('executeServerId').value;
+
+            if (!serverId) {
+                alert('请选择服务器');
+                return;
+            }
+
+            const server = allServers.find(s => s.id == serverId);
+            document.getElementById('resultServerName').textContent = server ? server.serverName : '-';
+
+            fetch('/filemanager/managed-command/api/execute', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    commandId: commandId,
+                    serverId: parseInt(serverId)
+                })
+            })
+            .then(response => response.json())
+            .then(result => {
+                executeModal.hide();
+                if (result.success) {
+                    document.getElementById('executeResult').textContent = result.output || '命令执行完成，无输出';
+                } else {
+                    document.getElementById('executeResult').textContent = '执行失败: ' + result.message;
+                }
+                resultModal.show();
+            });
+        }
+
+        function editCurrentCommand() {
+            window.location.href = '/filemanager/managed-command/edit/' + commandId;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>WebSQL - File Manager</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/font-awesome@6.4.0/css/all.min.css">
+    <style>
+        .sql-editor {
+            height: 200px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        .result-table {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .execution-time {
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+<div class="container mt-4">
+    <h1>WebSQL <i class="fas fa-database"></i></h1>
+    <hr>
+
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5>数据库</h5>
+                </div>
+                <div class="card-body">
+                    <select id="databaseSelect" class="form-select">
+                        <option th:each="db : ${databases}" th:value="${db}" th:text="${db}"></option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>表</h5>
+                </div>
+                <div class="card-body">
+                    <ul id="tableList" class="list-group">
+                        <!-- 表列表将通过AJAX加载 -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5>SQL编辑器</h5>
+                    <button id="executeBtn" class="btn btn-primary">
+                        <i class="fas fa-play"></i> 执行查询
+                    </button>
+                </div>
+                <div class="card-body">
+                    <textarea id="sqlQuery" class="form-control sql-editor" placeholder="输入SQL查询语句..."></textarea>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5>查询结果</h5>
+                </div>
+                <div class="card-body">
+                    <div id="resultContainer">
+                        <!-- 查询结果将显示在这里 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/webjars/jquery/jquery.min.js}"></script>
+<script th:src="@{/webjars/bootstrap/js/bootstrap.min.js}"></script>
+<script>
+    $(document).ready(function() {
+        // 加载表列表
+        loadTables();
+
+        // 数据库选择事件
+        $('#databaseSelect').change(function() {
+            loadTables();
+        });
+
+        // 执行查询按钮事件
+        $('#executeBtn').click(function() {
+            executeQuery();
+        });
+
+        // 按Ctrl+Enter执行查询
+        $('#sqlQuery').keydown(function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                executeQuery();
+            }
+        });
+    });
+
+    // 加载表列表
+    function loadTables() {
+        var database = $('#databaseSelect').val();
+        $.ajax({
+            url: '/sql/tables',
+            data: { database: database },
+            success: function(tables) {
+                var tableList = $('#tableList');
+                tableList.empty();
+                tables.forEach(function(table) {
+                    var li = $('<li>').addClass('list-group-item');
+                    var a = $('<a>').attr('href', '#').text(table).click(function(e) {
+                        e.preventDefault();
+                        loadColumns(database, table);
+                    });
+                    li.append(a);
+                    tableList.append(li);
+                });
+            }
+        });
+    }
+
+    // 加载列信息
+    function loadColumns(database, table) {
+        $.ajax({
+            url: '/sql/columns',
+            data: { database: database, table: table },
+            success: function(columns) {
+                var columnNames = columns.map(col => col.name).join(', ');
+                var query = `SELECT ${columnNames} FROM ${table} LIMIT 100;`;
+                $('#sqlQuery').val(query);
+            }
+        });
+    }
+
+    // 执行查询
+    function executeQuery() {
+        var query = $('#sqlQuery').val();
+        var database = $('#databaseSelect').val();
+
+        if (!query.trim()) {
+            alert('请输入SQL查询语句');
+            return;
+        }
+
+        $.ajax({
+            url: '/sql/execute',
+            type: 'POST',
+            data: { query: query, database: database },
+            success: function(result) {
+                displayResult(result);
+            },
+            error: function(xhr) {
+                alert('查询执行失败: ' + xhr.responseText);
+            }
+        });
+    }
+
+    // 显示查询结果
+    function displayResult(result) {
+        var container = $('#resultContainer');
+        container.empty();
+
+        if (!result.success) {
+            var errorDiv = $('<div>').addClass('alert alert-danger');
+            errorDiv.text('查询错误: ' + result.errorMessage);
+            container.append(errorDiv);
+            return;
+        }
+
+        // 显示执行时间
+        var timeDiv = $('<div>').addClass('execution-time mb-2');
+        timeDiv.text('执行时间: ' + result.executionTimeMs + ' ms');
+        container.append(timeDiv);
+
+        // 显示受影响的行数（如果是更新语句）
+        if (result.affectedRows > 0) {
+            var affectedDiv = $('<div>').addClass('alert alert-info mb-2');
+            affectedDiv.text('受影响的行数: ' + result.affectedRows);
+            container.append(affectedDiv);
+            return;
+        }
+
+        // 显示查询结果表
+        if (result.columnNames && result.columnNames.length > 0) {
+            var table = $('<table>').addClass('table table-striped table-bordered result-table');
+
+            // 表头
+            var thead = $('<thead>').addClass('table-dark');
+            var headerRow = $('<tr>');
+            result.columnNames.forEach(function(col) {
+                headerRow.append($('<th>').text(col));
+            });
+            thead.append(headerRow);
+            table.append(thead);
+
+            // 表体
+            var tbody = $('<tbody>');
+            result.rows.forEach(function(row) {
+                var dataRow = $('<tr>');
+                row.forEach(function(cell) {
+                    dataRow.append($('<td>').text(cell));
+                });
+                tbody.append(dataRow);
+            });
+            table.append(tbody);
+
+            container.append(table);
+        } else {
+            var emptyDiv = $('<div>').addClass('alert alert-warning');
+            emptyDiv.text('查询没有返回结果');
+            container.append(emptyDiv);
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>服务器管理</title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .page-header h3 {
+            margin: 0 0 8px 0;
+            font-size: 20px;
+        }
+
+        .page-header p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .card {
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            border: none;
+        }
+
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 16px 20px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-body {
+            padding: 0;
+        }
+
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table thead th {
+            background-color: #fafafa;
+            border-bottom: 2px solid #f0f0f0;
+            font-weight: 600;
+            color: #262626;
+            font-size: 14px;
+            padding: 12px 16px;
+        }
+
+        .table tbody td {
+            padding: 14px 16px;
+            vertical-align: middle;
+            font-size: 14px;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 12px;
+        }
+
+        .status-online {
+            background-color: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+
+        .status-offline {
+            background-color: #fff2f0;
+            color: #f5222d;
+            border: 1px solid #ffccc7;
+        }
+
+        .status-maintenance {
+            background-color: #fff7e6;
+            color: #fa8c16;
+            border: 1px solid #ffd591;
+        }
+
+        .btn-action {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 6px;
+        }
+
+        .btn-primary-custom {
+            background: #1890ff;
+            color: white;
+        }
+
+        .btn-primary-custom:hover {
+            background: #096dd9;
+        }
+
+        .btn-info-custom {
+            background: #e6f7ff;
+            color: #1890ff;
+        }
+
+        .btn-info-custom:hover {
+            background: #bae7ff;
+        }
+
+        .btn-warning-custom {
+            background: #fff7e6;
+            color: #fa8c16;
+        }
+
+        .btn-warning-custom:hover {
+            background: #ffe7ba;
+        }
+
+        .btn-danger-custom {
+            background: #fff2f0;
+            color: #f5222d;
+        }
+
+        .btn-danger-custom:hover {
+            background: #fff1f0;
+        }
+
+        .btn-secondary-custom {
+            background: #f5f5f5;
+            color: #595959;
+        }
+
+        .btn-secondary-custom:hover {
+            background: #e8e8e8;
+        }
+
+        .search-box {
+            position: relative;
+        }
+
+        .search-box input {
+            padding-left: 36px;
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #8c8c8c;
+        }
+
+        .resource-bar {
+            height: 6px;
+            background: #f0f0f0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .resource-bar-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .resource-low { background: #52c41a; }
+        .resource-medium { background: #faad14; }
+        .resource-high { background: #f5222d; }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #8c8c8c;
+        }
+
+        .empty-state i {
+            font-size: 64px;
+            margin-bottom: 16px;
+            color: #d9d9d9;
+        }
+
+        body.in-iframe .sidebar {
+            display: none !important;
+        }
+
+        body.in-iframe .main-content {
+            margin-left: 0 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h3><i class="fas fa-server"></i> 服务器管理</h3>
+                <p>管理和监控所有服务器资源</p>
+            </div>
+            <button class="btn btn-light" onclick="showAddModal()">
+                <i class="fas fa-plus"></i> 新建服务器
+            </button>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <span><i class="fas fa-list"></i> 服务器列表</span>
+            <div class="d-flex gap-2">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" class="form-control" id="searchInput" placeholder="搜索服务器..." style="width: 200px;">
+                </div>
+                <button class="btn btn-sm btn-outline-secondary" onclick="searchServers()">
+                    <i class="fas fa-search"></i> 搜索
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>服务器名称</th>
+                            <th>IP地址</th>
+                            <th>分类</th>
+                            <th>状态</th>
+                            <th>CPU/内存/磁盘</th>
+                            <th>最近检查</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="serverTableBody">
+                        <tr th:if="${#lists.isEmpty(servers)}">
+                            <td colspan="7" class="empty-state">
+                                <i class="fas fa-server"></i>
+                                <p>暂无服务器数据</p>
+                            </td>
+                        </tr>
+                        <tr th:each="server : ${servers}">
+                            <td>
+                                <strong th:text="${server.serverName}">-</strong>
+                                <br><small class="text-muted" th:text="${server.serverCode}">-</small>
+                            </td>
+                            <td th:text="${server.ipAddress}">-</td>
+                            <td th:text="${server.category != null ? server.category : '-'}">-</td>
+                            <td>
+                                <span class="status-badge" th:classappend="${server.status == 'online' ? 'status-online' : server.status == 'offline' ? 'status-offline' : 'status-maintenance'}"
+                                      th:text="${server.status == 'online' ? '在线' : server.status == 'offline' ? '离线' : server.status == 'maintenance' ? '维护中' : '未知'}">
+                                </span>
+                            </td>
+                            <td style="min-width: 150px;">
+                                <div class="mb-1">
+                                    <small>CPU:</small>
+                                    <span th:text="${server.cpuUsage != null ? server.cpuUsage + '%' : 'N/A'}">-</span>
+                                    <div class="resource-bar">
+                                        <div class="resource-bar-fill"
+                                             th:class="${server.cpuUsage != null ? (server.cpuUsage < 50 ? 'resource-low' : server.cpuUsage < 80 ? 'resource-medium' : 'resource-high') : ''}"
+                                             th:style="${server.cpuUsage != null ? 'width:' + server.cpuUsage + '%' : 'width:0%'}">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-1">
+                                    <small>内存:</small>
+                                    <span th:text="${server.memoryUsage != null ? server.memoryUsage + '%' : 'N/A'}">-</span>
+                                    <div class="resource-bar">
+                                        <div class="resource-bar-fill"
+                                             th:class="${server.memoryUsage != null ? (server.memoryUsage < 50 ? 'resource-low' : server.memoryUsage < 80 ? 'resource-medium' : 'resource-high') : ''}"
+                                             th:style="${server.memoryUsage != null ? 'width:' + server.memoryUsage + '%' : 'width:0%'}">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div>
+                                    <small>磁盘:</small>
+                                    <span th:text="${server.diskUsage != null ? server.diskUsage + '%' : 'N/A'}">-</span>
+                                    <div class="resource-bar">
+                                        <div class="resource-bar-fill"
+                                             th:class="${server.diskUsage != null ? (server.diskUsage < 50 ? 'resource-low' : server.diskUsage < 80 ? 'resource-medium' : 'resource-high') : ''}"
+                                             th:style="${server.diskUsage != null ? 'width:' + server.diskUsage + '%' : 'width:0%'}">
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td th:text="${server.lastCheckTime != null ? #dates.format(server.lastCheckTime, 'yyyy-MM-dd HH:mm') : '从未检查'}">-</td>
+                            <td>
+                                <button class="btn-action btn-primary-custom" th:attr="onclick='openTerminal(' + ${server.id} + ')'">
+                                    <i class="fas fa-terminal"></i> 远程连接
+                                </button>
+                                <button class="btn-action btn-success-custom" th:attr="onclick='openRemoteFile(' + ${server.id} + ')'">
+                                    <i class="fas fa-folder-open"></i> 远程文件管理
+                                </button>
+                                <button class="btn-action btn-info-custom" th:attr="onclick='viewServer(' + ${server.id} + ')'">
+                                    <i class="fas fa-eye"></i> 查看
+                                </button>
+                                <button class="btn-action btn-warning-custom" th:attr="onclick='editServer(' + ${server.id} + ')'">
+                                    <i class="fas fa-edit"></i> 编辑
+                                </button>
+                                <button class="btn-action btn-secondary-custom" th:attr="onclick='viewApps(' + ${server.id} + ')'">
+                                    <i class="fas fa-cubes"></i> 应用
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="serverModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">添加服务器</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="serverForm">
+                        <input type="hidden" id="serverId">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">服务器名称 *</label>
+                                <input type="text" class="form-control" id="serverName" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">服务器编码 *</label>
+                                <input type="text" class="form-control" id="serverCode" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">IP地址 *</label>
+                                <input type="text" class="form-control" id="ipAddress" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">SSH端口</label>
+                                <input type="number" class="form-control" id="port" value="22">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">用户名</label>
+                                <input type="text" class="form-control" id="username">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">密码</label>
+                                <input type="password" class="form-control" id="password">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">分类</label>
+                                <input type="text" class="form-control" id="category" placeholder="如：Web、数据库、应用">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">地理位置</label>
+                                <input type="text" class="form-control" id="location" placeholder="如：北京、上海">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">负责人</label>
+                                <input type="text" class="form-control" id="owner">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">联系方式</label>
+                                <input type="text" class="form-control" id="contactInfo">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">描述</label>
+                            <textarea class="form-control" id="description" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveServer()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="appsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">服务器应用</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="appsServerId">
+                    <div id="appsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+    <script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+    <script>
+        let serverModal, appsModal;
+
+        if (window.self !== window.top) {
+            document.body.classList.add('in-iframe');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            serverModal = new bootstrap.Modal(document.getElementById('serverModal'));
+            appsModal = new bootstrap.Modal(document.getElementById('appsModal'));
+        });
+
+        function showAddModal() {
+            document.getElementById('modalTitle').textContent = '添加服务器';
+            document.getElementById('serverForm').reset();
+            document.getElementById('serverId').value = '';
+            serverModal.show();
+        }
+
+        function viewServer(id) {
+            window.location.href = '/filemanager/server/detail/' + id;
+        }
+
+        function openTerminal(id) {
+            window.location.href = '/filemanager/server/terminal/' + id;
+        }
+
+        function openRemoteFile(id) {
+            window.location.href = '/filemanager/server/remote-file/' + id;
+        }
+
+        function editServer(id) {
+            fetch('/filemanager/server/api/all')
+                .then(response => response.json())
+                .then(servers => {
+                    const server = servers.find(s => s.id === id);
+                    if (server) {
+                        document.getElementById('modalTitle').textContent = '编辑服务器';
+                        document.getElementById('serverId').value = server.id;
+                        document.getElementById('serverName').value = server.serverName || '';
+                        document.getElementById('serverCode').value = server.serverCode || '';
+                        document.getElementById('ipAddress').value = server.ipAddress || '';
+                        document.getElementById('port').value = server.port || 22;
+                        document.getElementById('username').value = server.username || '';
+                        document.getElementById('password').value = '';
+                        document.getElementById('category').value = server.category || '';
+                        document.getElementById('location').value = server.location || '';
+                        document.getElementById('owner').value = server.owner || '';
+                        document.getElementById('contactInfo').value = server.contactInfo || '';
+                        document.getElementById('description').value = server.description || '';
+                        serverModal.show();
+                    }
+                });
+        }
+
+        function saveServer() {
+            const id = document.getElementById('serverId').value;
+            const server = {
+                serverName: document.getElementById('serverName').value,
+                serverCode: document.getElementById('serverCode').value,
+                ipAddress: document.getElementById('ipAddress').value,
+                port: parseInt(document.getElementById('port').value) || 22,
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value,
+                category: document.getElementById('category').value,
+                location: document.getElementById('location').value,
+                owner: document.getElementById('owner').value,
+                contactInfo: document.getElementById('contactInfo').value,
+                description: document.getElementById('description').value
+            };
+
+            if (id) {
+                server.id = parseInt(id);
+            }
+
+            fetch('/filemanager/server/save', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(server)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    serverModal.hide();
+                    location.reload();
+                } else {
+                    alert(result.message || '保存失败');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('保存失败，请重试');
+            });
+        }
+
+        function viewApps(serverId) {
+            document.getElementById('appsServerId').value = serverId;
+            document.getElementById('appsList').innerHTML = '<div class="text-center p-4"><i class="fas fa-spinner fa-spin"></i> 加载中...</div>';
+            appsModal.show();
+
+            fetch('/filemanager/appservice/api/server/' + serverId)
+                .then(response => response.json())
+                .then(apps => {
+                    if (apps.length === 0) {
+                        document.getElementById('appsList').innerHTML = '<div class="empty-state"><i class="fas fa-cubes"></i><p>该服务器暂无部署应用</p></div>';
+                    } else {
+                        let html = '<div class="table-responsive"><table class="table table-hover"><thead><tr><th>应用名称</th><th>类型</th><th>状态</th><th>操作</th></tr></thead><tbody>';
+                        apps.forEach(app => {
+                            const statusClass = app.status === 'running' ? 'status-online' : app.status === 'stopped' ? 'status-offline' : 'status-maintenance';
+                            const statusText = app.status === 'running' ? '运行中' : app.status === 'stopped' ? '已停止' : '异常';
+                            html += '<tr>';
+                            html += '<td>' + (app.serviceName || '-') + '</td>';
+                            html += '<td>' + (app.type || '-') + '</td>';
+                            html += '<td><span class="status-badge ' + statusClass + '">' + statusText + '</span></td>';
+                            html += '<td><button class="btn-action btn-info-custom" onclick="goToServiceDetail(' + app.id + ')"><i class="fas fa-eye"></i> 详情</button></td>';
+                            html += '</tr>';
+                        });
+                        html += '</tbody></table></div>';
+                        document.getElementById('appsList').innerHTML = html;
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    document.getElementById('appsList').innerHTML = '<div class="alert alert-danger">加载失败</div>';
+                });
+        }
+
+        function goToServiceDetail(id) {
+            window.location.href = '/filemanager/appservice/detail/' + id;
+        }
+
+        function searchServers() {
+            const keyword = document.getElementById('searchInput').value;
+            if (!keyword) {
+                location.reload();
+                return;
+            }
+            fetch('/filemanager/server/api/search?keyword=' + encodeURIComponent(keyword))
+                .then(response => response.json())
+                .then(servers => {
+                    updateServerTable(servers);
+                });
+        }
+
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                searchServers();
+            }
+        });
+
+        function updateServerTable(servers) {
+            const tbody = document.getElementById('serverTableBody');
+            if (servers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty-state"><i class="fas fa-server"></i><p>未找到匹配的服务器</p></td></tr>';
+                return;
+            }
+
+            let html = '';
+            servers.forEach(server => {
+                const statusClass = server.status === 'online' ? 'status-online' : server.status === 'offline' ? 'status-offline' : 'status-maintenance';
+                const statusText = server.status === 'online' ? '在线' : server.status === 'offline' ? '离线' : server.status === 'maintenance' ? '维护中' : '未知';
+
+                const cpuClass = server.cpuUsage != null ? (server.cpuUsage < 50 ? 'resource-low' : server.cpuUsage < 80 ? 'resource-medium' : 'resource-high') : '';
+                const memClass = server.memoryUsage != null ? (server.memoryUsage < 50 ? 'resource-low' : server.memoryUsage < 80 ? 'resource-medium' : 'resource-high') : '';
+                const diskClass = server.diskUsage != null ? (server.diskUsage < 50 ? 'resource-low' : server.diskUsage < 80 ? 'resource-medium' : 'resource-high') : '';
+
+                html += '<tr>';
+                html += '<td><strong>' + (server.serverName || '-') + '</strong><br><small class="text-muted">' + (server.serverCode || '-') + '</small></td>';
+                html += '<td>' + (server.ipAddress || '-') + '</td>';
+                html += '<td>' + (server.category || '-') + '</td>';
+                html += '<td><span class="status-badge ' + statusClass + '">' + statusText + '</span></td>';
+                html += '<td style="min-width: 150px;">';
+                html += '<div class="mb-1"><small>CPU:</small> ' + (server.cpuUsage != null ? server.cpuUsage + '%' : 'N/A');
+                html += '<div class="resource-bar"><div class="resource-bar-fill ' + cpuClass + '" style="width:' + (server.cpuUsage || 0) + '%"></div></div></div>';
+                html += '<div class="mb-1"><small>内存:</small> ' + (server.memoryUsage != null ? server.memoryUsage + '%' : 'N/A');
+                html += '<div class="resource-bar"><div class="resource-bar-fill ' + memClass + '" style="width:' + (server.memoryUsage || 0) + '%"></div></div></div>';
+                html += '<div><small>磁盘:</small> ' + (server.diskUsage != null ? server.diskUsage + '%' : 'N/A');
+                html += '<div class="resource-bar"><div class="resource-bar-fill ' + diskClass + '" style="width:' + (server.diskUsage || 0) + '%"></div></div></div>';
+                html += '</td>';
+                html += '<td>' + (server.lastCheckTime ? new Date(server.lastCheckTime).toLocaleString() : '从未检查') + '</td>';
+                html += '<td>';
+                html += '<button class="btn-action btn-primary-custom" onclick="openTerminal(' + server.id + ')"><i class="fas fa-terminal"></i> 远程连接</button>';
+                html += '<button class="btn-action btn-success-custom" onclick="openRemoteFile(' + server.id + ')"><i class="fas fa-folder-open"></i> 远程文件管理</button>';
+                html += '<button class="btn-action btn-info-custom" onclick="viewServer(' + server.id + ')"><i class="fas fa-eye"></i> 查看</button>';
+                html += '<button class="btn-action btn-warning-custom" onclick="editServer(' + server.id + ')"><i class="fas fa-edit"></i> 编辑</button>';
+                html += '<button class="btn-action btn-secondary-custom" onclick="viewApps(' + server.id + ')"><i class="fas fa-cubes"></i> 应用</button>';
+                html += '</td>';
+                html += '</tr>';
+            });
+            tbody.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

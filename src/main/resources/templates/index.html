@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件管理器 - 仪表盘</title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f6f8fa;
+            margin: 0;
+            padding: 0;
+            font-size: 14px;
+        }
+        .header {
+            background: linear-gradient(135deg, #0969da 0%, #0550ae 100%);
+            color: #fff;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+        .header-time { font-size: 12px; opacity: 0.9; }
+        .main-container { padding: 12px; max-width: 1600px; margin: 0 auto; }
+        .stat-row { display: flex; gap: 12px; margin-bottom: 12px; }
+        .stat-card {
+            background: #fff;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            padding: 12px 16px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .stat-card.alert { border-left: 4px solid #cf222e; background: #fff5f5; }
+        .stat-card.warning { border-left: 4px solid #9a6700; background: #fff8c5; }
+        .stat-card.success { border-left: 4px solid #1a7f37; }
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        .stat-icon.blue { background: rgba(9, 105, 218, 0.1); color: #0969da; }
+        .stat-icon.green { background: rgba(26, 127, 55, 0.1); color: #1a7f37; }
+        .stat-icon.red { background: rgba(207, 34, 46, 0.1); color: #cf222e; }
+        .stat-icon.orange { background: rgba(210, 153, 34, 0.1); color: #9a6700; }
+        .stat-icon.purple { background: rgba(146, 84, 222, 0.1); color: #8250df; }
+        .stat-info { flex: 1; }
+        .stat-value { font-size: 22px; font-weight: 700; color: #24292f; line-height: 1; }
+        .stat-label { font-size: 12px; color: #57606a; margin-top: 2px; }
+        .content-row { display: flex; gap: 12px; }
+        .card {
+            background: #fff;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+        .card-header {
+            background: #f6f8fa;
+            border-bottom: 1px solid #d0d7de;
+            padding: 10px 14px;
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-header .badge { font-weight: 500; }
+        .card-body { padding: 12px 14px; }
+        .alert-panel {
+            background: linear-gradient(135deg, #fff5f5 0%, #ffebe9 100%);
+            border: 1px solid #ffddd3;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+        .alert-panel.warning {
+            background: linear-gradient(135deg, #fff8c5 0%, #fff4b8 100%);
+            border-color: #f5e6a3;
+        }
+        .alert-title {
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .alert-error .alert-title { color: #cf222e; }
+        .alert-warning .alert-title { color: #9a6700; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 4px; }
+        .table { margin-bottom: 0; font-size: 13px; }
+        .table thead th {
+            background: #f6f8fa;
+            border-bottom: 1px solid #d0d7de;
+            font-weight: 600;
+            color: #57606a;
+            font-size: 11px;
+            text-transform: uppercase;
+            padding: 8px 10px;
+        }
+        .table tbody td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #eaecef;
+            vertical-align: middle;
+        }
+        .table tbody tr:last-child td { border-bottom: none; }
+        .badge { font-weight: 500; padding: 3px 8px; font-size: 11px; }
+        .badge-success { background-color: #1a7f37; color: #fff; }
+        .badge-danger { background-color: #cf222e; color: #fff; }
+        .badge-warning { background-color: #9a6700; color: #fff; }
+        .badge-info { background-color: #0969da; color: #fff; }
+        .badge-secondary { background-color: #6e7781; color: #fff; }
+        .badge-running { background-color: #1a7f37; color: #fff; }
+        .badge-error { background-color: #cf222e; color: #fff; }
+        .badge-stopped { background-color: #6e7781; color: #fff; }
+        .badge-maintenance { background-color: #d29922; color: #fff; }
+        .quick-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .quick-item {
+            background: #fff;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            padding: 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .quick-item:hover {
+            border-color: #0969da;
+            box-shadow: 0 2px 8px rgba(9, 105, 218, 0.15);
+        }
+        .quick-item i { font-size: 24px; margin-bottom: 8px; color: #57606a; }
+        .quick-item span { display: block; font-size: 12px; color: #24292f; font-weight: 500; }
+        .resource-bar { height: 6px; background: #eaecef; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+        .resource-bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+        .resource-bar-fill.high { background: #cf222e; }
+        .resource-bar-fill.medium { background: #9a6700; }
+        .resource-bar-fill.low { background: #1a7f37; }
+        .col-3 { flex: 0 0 24%; max-width: 24%; }
+        .col-6 { flex: 0 0 49%; max-width: 49%; }
+        .col-9 { flex: 0 0 74%; max-width: 74%; }
+        .text-success { color: #1a7f37 !important; }
+        .text-danger { color: #cf222e !important; }
+        .text-warning { color: #9a6700 !important; }
+        .server-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            background: rgba(9, 105, 218, 0.1);
+            color: #0969da;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .action-btn {
+            padding: 4px 10px;
+            font-size: 12px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            margin-right: 4px;
+        }
+        .action-btn.start { background: #1a7f37; color: #fff; }
+        .action-btn.stop { background: #cf222e; color: #fff; }
+        .action-btn.restart { background: #0969da; color: #fff; }
+        .action-btn.check { background: #6e7781; color: #fff; }
+        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .status-error-row { background-color: #cf222e !important; color: #fff; }
+        .status-error-row td { color: #fff !important; }
+        .status-error-row .badge { background-color: #fff; color: #cf222e; }
+        .status-error-row .text-muted { color: rgba(255,255,255,0.8) !important; }
+        .server-icon { margin-right: 6px; }
+        @media (max-width: 1200px) {
+            .quick-grid { grid-template-columns: repeat(2, 1fr); }
+            .col-3, .col-6, .col-9 { flex: 0 0 49%; max-width: 49%; }
+        }
+        @media (max-width: 768px) {
+            .quick-grid { grid-template-columns: repeat(2, 1fr); }
+            .col-3, .col-6, .col-9 { flex: 0 0 100%; max-width: 100%; }
+            .stat-row { flex-wrap: wrap; }
+            .stat-card { flex: 0 0 49%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1><i class="fas fa-shield-alt"></i> 文件管理器 - 仪表盘</h1>
+    <div class="header-time" id="current-time">-</div>
+</div>
+
+<div class="main-container">
+    <div class="stat-row">
+        <div class="stat-card success">
+            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+            <div class="stat-info">
+                <div class="stat-value" id="running-count">-</div>
+                <div class="stat-label">运行中</div>
+            </div>
+        </div>
+        <div class="stat-card alert">
+            <div class="stat-icon red"><i class="fas fa-exclamation-circle"></i></div>
+            <div class="stat-info">
+                <div class="stat-value" id="error-count">-</div>
+                <div class="stat-label">异常</div>
+            </div>
+        </div>
+        <div class="stat-card warning">
+            <div class="stat-icon orange"><i class="fas fa-pause-circle"></i></div>
+            <div class="stat-info">
+                <div class="stat-value" id="stopped-count">-</div>
+                <div class="stat-label">已停止</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon blue"><i class="fas fa-server"></i></div>
+            <div class="stat-info">
+                <div class="stat-value" id="total-count">-</div>
+                <div class="stat-label">服务总数</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon purple"><i class="fas fa-bell"></i></div>
+            <div class="stat-info">
+                <div class="stat-value" id="alert-count">-</div>
+                <div class="stat-label">未处理告警</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="alert-panel-container"></div>
+
+    <div class="content-row">
+        <div class="col-9">
+            <div class="card">
+                <div class="card-header">
+                    <span><i class="fas fa-server"></i> 服务器配置与服务状态</span>
+                    <span class="badge badge-info" id="service-total">0 服务</span>
+                </div>
+                <div class="card-body" style="padding: 0;">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="service-table">
+                            <thead>
+                                <tr>
+                                    <th>服务名称</th>
+                                    <th>状态</th>
+                                    <th>服务器</th>
+                                    <th>类型</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="service-table-body">
+                                <tr><td colspan="5" class="text-center text-muted py-3">加载中...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="card">
+                <div class="card-header">
+                    <span><i class="fas fa-tachometer-alt"></i> 系统资源</span>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span><i class="fas fa-microchip"></i> CPU</span>
+                            <span id="cpu-value">-</span>
+                        </div>
+                        <div class="resource-bar">
+                            <div class="resource-bar-fill low" id="cpu-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span><i class="fas fa-memory"></i> 内存</span>
+                            <span id="memory-value">-</span>
+                        </div>
+                        <div class="resource-bar">
+                            <div class="resource-bar-fill low" id="memory-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span><i class="fas fa-hdd"></i> 磁盘</span>
+                            <span id="disk-value">-</span>
+                        </div>
+                        <div class="resource-bar">
+                            <div class="resource-bar-fill low" id="disk-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span><i class="fas fa-bolt"></i> 快捷操作</span>
+                </div>
+                <div class="card-body" style="padding: 8px;">
+                    <div class="quick-grid">
+                        <a href="/filemanager/file/list" class="quick-item">
+                            <i class="fas fa-folder-open" style="color: #0969da;"></i>
+                            <span>文件管理</span>
+                        </a>
+                        <a href="/filemanager/command/terminal" class="quick-item">
+                            <i class="fas fa-terminal" style="color: #1a7f37;"></i>
+                            <span>终端命令</span>
+                        </a>
+                        <a href="/filemanager/appserver" class="quick-item">
+                            <i class="fas fa-server" style="color: #8250df;"></i>
+                            <span>服务器配置</span>
+                        </a>
+                        <a href="/filemanager/daemon/dashboard" class="quick-item">
+                            <i class="fas fa-shield-alt" style="color: #9a6700;"></i>
+                            <span>守护看板</span>
+                        </a>
+                        <a href="/filemanager/resource-monitor/config" class="quick-item">
+                            <i class="fas fa-chart-line" style="color: #cf222e;"></i>
+                            <span>资源监测配置</span>
+                        </a>
+                        <a href="/filemanager/monitor" class="quick-item">
+                            <i class="fas fa-chart-area" style="color: #0550ae;"></i>
+                            <span>监测数据</span>
+                        </a>
+                        <a href="/filemanager/daemon/logs" class="quick-item">
+                            <i class="fas fa-scroll" style="color: #6e7781;"></i>
+                            <span>守护日志</span>
+                        </a>
+                        <a href="/filemanager/appserver/add" class="quick-item">
+                            <i class="fas fa-plus-circle" style="color: #1a7f37;"></i>
+                            <span>新增服务</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+<script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+<script>
+    function updateTime() {
+        const now = new Date();
+        const timeStr = now.toLocaleString('zh-CN', {
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+        $('#current-time').text(timeStr);
+    }
+
+    function updateSystemResources() {
+        $.get('/filemanager/system/resource', function(data) {
+            const cpu = data.cpuUsage || 0;
+            const memory = data.memoryUsage || 0;
+            const disk = data.diskUsage || 0;
+            $('#cpu-value').text(cpu + '%');
+            $('#memory-value').text(memory + '%');
+            $('#disk-value').text(disk + '%');
+            updateBar('cpu-bar', cpu);
+            updateBar('memory-bar', memory);
+            updateBar('disk-bar', disk);
+        }).fail(function() {
+            $('#cpu-value, #memory-value, #disk-value').text('N/A');
+        });
+    }
+
+    function updateBar(id, value) {
+        const bar = $('#' + id);
+        bar.css('width', value + '%');
+        bar.removeClass('high medium low');
+        if (value >= 80) bar.addClass('high');
+        else if (value >= 50) bar.addClass('medium');
+        else bar.addClass('low');
+    }
+
+    function updateServiceStatus() {
+        $.get('/filemanager/daemon/api/statusCounts', function(data) {
+            $('#running-count').text(data.running || 0);
+            $('#error-count').text(data.error || 0);
+            $('#stopped-count').text(data.stopped || 0);
+            const total = (data.running || 0) + (data.error || 0) + (data.stopped || 0);
+            $('#total-count').text(total);
+            $('#service-total').text(total + ' 服务');
+        }).fail(function() {
+            $('#running-count, #error-count, #stopped-count, #total-count').text('-');
+        });
+        loadServiceTable();
+        loadAlertPanel();
+    }
+
+    function getServerIcon(type) {
+        const icons = {
+            'JAVA': '<i class="fab fa-java" style="color:#e47e00;"></i>',
+            'NODE': '<i class="fab fa-node-js" style="color:#3c873a;"></i>',
+            'PYTHON': '<i class="fab fa-python" style="color:#3776ab;"></i>',
+            'DOCKER': '<i class="fab fa-docker" style="color:#2496ed;"></i>',
+            'TOMCAT': '<i class="fas fa-server" style="color:#f5a623;"></i>',
+            'NGINX': '<i class="fas fa-globe" style="color:#009639;"></i>',
+            'MYSQL': '<i class="fas fa-database" style="color:#00758f;"></i>',
+            'REDIS': '<i class="fas fa-bolt" style="color:#dc382d;"></i>',
+            'CUSTOM': '<i class="fas fa-cog"></i>'
+        };
+        return icons[type] || '<i class="fas fa-server"></i>';
+    }
+
+    function loadServiceTable() {
+        $.get('/filemanager/appservice/api/all', function(services) {
+            const tbody = $('#service-table-body');
+            tbody.empty();
+            if (!services || services.length === 0) {
+                tbody.html('<tr><td colspan="5" class="text-center text-muted py-3">暂无服务数据</td></tr>');
+                return;
+            }
+            services.forEach(function(service) {
+                const isError = service.status === 'error' || service.status === 'ERROR';
+                const isStopped = service.status === 'stopped' || service.status === 'STOPPED';
+                const rowClass = isError ? 'status-error-row' : '';
+                const statusClass = getStatusClass(service.status);
+                const statusText = getStatusText(service.status);
+                const serverName = service.server ? service.server.name : (service.serverName || '-');
+                const serverType = service.server ? service.server.serverType : (service.serverType || 'CUSTOM');
+                const serverIcon = getServerIcon(serverType);
+                const actions = getActionButtons(service, isError, isStopped);
+                const row = '<tr class="' + rowClass + '">' +
+                    '<td><strong>' + serverIcon + (service.name || '-') + '</strong></td>' +
+                    '<td><span class="badge badge-' + statusClass + '">' + statusText + '</span></td>' +
+                    '<td><span class="server-tag">' + serverName + '</span></td>' +
+                    '<td class="text-muted"><small>' + getServerTypeText(serverType) + '</small></td>' +
+                    '<td>' + actions + '</td>' +
+                    '</tr>';
+                tbody.append(row);
+            });
+        }).fail(function() {
+            $('#service-table-body').html('<tr><td colspan="5" class="text-center text-danger py-3">加载失败</td></tr>');
+        });
+    }
+
+    function getStatusClass(status) {
+        switch(status) {
+            case 'running': return 'success';
+            case 'error': case 'ERROR': return 'danger';
+            case 'stopped': case 'STOPPED': return 'secondary';
+            case 'maintenance': case 'MAINTENANCE': return 'warning';
+            default: return 'info';
+        }
+    }
+
+    function getStatusText(status) {
+        switch(status) {
+            case 'running': return '运行中';
+            case 'error': case 'ERROR': return '异常';
+            case 'stopped': case 'STOPPED': return '已停止';
+            case 'maintenance': case 'MAINTENANCE': return '维护中';
+            default: return '未知';
+        }
+    }
+
+    function getServerTypeText(type) {
+        const types = {
+            'JAVA': 'Java应用', 'NODE': 'Node.js', 'PYTHON': 'Python',
+            'DOCKER': 'Docker', 'TOMCAT': 'Tomcat', 'NGINX': 'Nginx',
+            'MYSQL': 'MySQL', 'REDIS': 'Redis', 'CUSTOM': '自定义'
+        };
+        return types[type] || '其他';
+    }
+
+    function getActionButtons(service, isError, isStopped) {
+        let html = '';
+        if (isStopped) {
+            html += '<button class="action-btn start" onclick="startService(' + service.id + ')"><i class="fas fa-play"></i> 启动</button>';
+        } else if (isError) {
+            html += '<button class="action-btn restart" onclick="restartService(' + service.id + ')"><i class="fas fa-redo"></i> 重启</button>';
+            html += '<button class="action-btn stop" onclick="stopService(' + service.id + ')"><i class="fas fa-stop"></i> 停止</button>';
+        } else {
+            html += '<button class="action-btn check" onclick="checkService(' + service.id + ')"><i class="fas fa-sync-alt"></i> 检查</button>';
+            html += '<button class="action-btn restart" onclick="restartService(' + service.id + ')"><i class="fas fa-redo"></i> 重启</button>';
+            html += '<button class="action-btn stop" onclick="stopService(' + service.id + ')"><i class="fas fa-stop"></i> 停止</button>';
+        }
+        return html;
+    }
+
+    function startService(id) {
+        $.post('/filemanager/appservice/start/' + id, function(data) {
+            alert(data.message || '操作完成');
+            updateServiceStatus();
+        }).fail(function() { alert('操作失败'); });
+    }
+
+    function stopService(id) {
+        if (!confirm('确定要停止该服务吗？')) return;
+        $.post('/filemanager/appservice/stop/' + id, function(data) {
+            alert(data.message || '操作完成');
+            updateServiceStatus();
+        }).fail(function() { alert('操作失败'); });
+    }
+
+    function restartService(id) {
+        if (!confirm('确定要重启该服务吗？')) return;
+        $.post('/filemanager/appservice/restart/' + id, function(data) {
+            alert(data.message || '操作完成');
+            updateServiceStatus();
+        }).fail(function() { alert('操作失败'); });
+    }
+
+    function checkService(id) {
+        $.post('/filemanager/appservice/check/' + id, function(data) {
+            alert(data.message || '检查完成');
+            updateServiceStatus();
+        }).fail(function() { alert('操作失败'); });
+    }
+
+    function loadAlertPanel() {
+        $.get('/filemanager/daemon/api/logs/statistics', function(data) {
+            const alertCount = (data.errorCount || 0) + (data.warnCount || 0);
+            $('#alert-count').text(alertCount);
+            const container = $('#alert-panel-container');
+            container.empty();
+            if (data.errorCount > 0) {
+                container.append(createAlertPanel('error', 'fa-exclamation-circle', '异常告警',
+                    '<span style="color:#cf222e;">' + data.errorCount + ' 条异常</span> 需要处理'));
+            }
+            if (data.warnCount > 0) {
+                container.append(createAlertPanel('warning', 'fa-exclamation-triangle', '警告提示',
+                    '<span style="color:#9a6700;">' + data.warnCount + ' 条警告</span> 需要关注'));
+            }
+        }).fail(function() { $('#alert-count').text('-'); });
+    }
+
+    function createAlertPanel(type, icon, title, message) {
+        const cls = type === 'error' ? 'alert-error' : 'alert-warning';
+        return '<div class="alert-panel ' + cls + '">' +
+            '<div class="alert-title"><i class="fas ' + icon + '"></i>' + title + '</div>' +
+            '<div>' + message + '</div>' +
+            '<div class="mt-2"><a href="/filemanager/daemon/logs" class="btn btn-sm ' + (type === 'error' ? 'btn-danger' : 'btn-warning') + '">查看详情</a></div>' +
+            '</div>';
+    }
+
+    $(document).ready(function() {
+        updateTime();
+        setInterval(updateTime, 1000);
+        updateSystemResources();
+        updateServiceStatus();
+        setInterval(updateSystemResources, 10000);
+        setInterval(updateServiceStatus, 30000);
+    });
+</script>
+</body>
+</html>

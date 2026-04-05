@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>资源监测配置</title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f6f8fa;
+            margin: 0;
+            padding: 0;
+            font-size: 14px;
+        }
+        .header {
+            background: linear-gradient(135deg, #0969da 0%, #0550ae 100%);
+            color: #fff;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+        .main-container { padding: 16px; max-width: 1400px; margin: 0 auto; }
+        .stat-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .stat-card {
+            background: #fff;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            padding: 14px 18px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+        .stat-icon.blue { background: rgba(9, 105, 218, 0.1); color: #0969da; }
+        .stat-icon.green { background: rgba(26, 127, 55, 0.1); color: #1a7f37; }
+        .stat-icon.orange { background: rgba(210, 153, 34, 0.1); color: #d29922; }
+        .stat-value { font-size: 24px; font-weight: 700; color: #24292f; }
+        .stat-label { font-size: 12px; color: #57606a; margin-top: 2px; }
+        .card {
+            background: #fff;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            margin-bottom: 16px;
+        }
+        .card-header {
+            background: #f6f8fa;
+            border-bottom: 1px solid #d0d7de;
+            padding: 10px 14px;
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-body { padding: 14px; }
+        .table { margin-bottom: 0; font-size: 13px; }
+        .table thead th {
+            background: #f6f8fa;
+            border-bottom: 1px solid #d0d7de;
+            font-weight: 600;
+            color: #57606a;
+            font-size: 11px;
+            text-transform: uppercase;
+            padding: 8px 10px;
+        }
+        .table tbody td {
+            padding: 10px;
+            border-bottom: 1px solid #eaecef;
+            vertical-align: middle;
+        }
+        .badge { font-weight: 500; padding: 3px 8px; font-size: 11px; }
+        .badge-success { background-color: #1a7f37; color: #fff; }
+        .badge-danger { background-color: #cf222e; color: #fff; }
+        .badge-warning { background-color: #d29922; color: #fff; }
+        .badge-info { background-color: #0969da; color: #fff; }
+        .badge-secondary { background-color: #6e7781; color: #fff; }
+        .btn-sm { padding: 4px 10px; font-size: 12px; border-radius: 4px; }
+        .btn-primary { background-color: #0969da; border-color: #0969da; }
+        .btn-primary:hover { background-color: #0550ae; border-color: #0550ae; }
+        .btn-danger { background-color: #cf222e; border-color: #cf222e; }
+        .btn-danger:hover { background-color: #a40e26; border-color: #a40e26; }
+        .form-control, .form-select { font-size: 13px; }
+        .modal-header { background: #f6f8fa; }
+        .text-danger { color: #cf222e !important; }
+        .text-success { color: #1a7f37 !important; }
+        .alert-error {
+            background-color: #ffebe9;
+            border: 1px solid #ffddd3;
+            color: #cf222e;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+        .alert-success {
+            background-color: #dafbe1;
+            border: 1px solid #80c48d;
+            color: #1a7f37;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="header">
+    <h1><i class="fas fa-chart-line"></i> 资源监测配置</h1>
+</div>
+
+<div class="main-container">
+    <div class="stat-row">
+        <div class="stat-card">
+            <div class="stat-icon blue">
+                <i class="fas fa-list"></i>
+            </div>
+            <div>
+                <div class="stat-value" id="total-count">0</div>
+                <div class="stat-label">配置总数</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon green">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div>
+                <div class="stat-value" id="enabled-count">0</div>
+                <div class="stat-label">已启用</div>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon orange">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div>
+                <div class="stat-value">60秒</div>
+                <div class="stat-label">默认监测频率</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="alert-container"></div>
+
+    <div class="card">
+        <div class="card-header">
+            <span><i class="fas fa-cog"></i> 监测配置列表</span>
+            <button class="btn btn-sm btn-primary" onclick="showAddModal()">
+                <i class="fas fa-plus"></i> 新增配置
+            </button>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>配置名称</th>
+                            <th>监测类型</th>
+                            <th>监测目标</th>
+                            <th>间隔(秒)</th>
+                            <th>日志保留</th>
+                            <th>状态</th>
+                            <th>最后检查</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="config-table">
+                        <tr><td colspan="8" class="text-center text-muted py-3">加载中...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="configModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">新增配置</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="configForm">
+                    <input type="hidden" id="config-id">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">配置名称 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="config-name" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">监测类型 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="monitor-type" required>
+                                <option value="API">API监测</option>
+                                <option value="COMMAND">命令监测</option>
+                                <option value="PORT">端口监测</option>
+                                <option value="PROCESS">进程监测</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">描述</label>
+                            <input type="text" class="form-control" id="config-description">
+                        </div>
+                        <div class="col-12" id="api-url-group">
+                            <label class="form-label">API地址</label>
+                            <input type="text" class="form-control" id="api-url" placeholder="http://localhost:8080/api/health">
+                        </div>
+                        <div class="col-md-4" id="api-method-group">
+                            <label class="form-label">请求方法</label>
+                            <select class="form-select" id="api-method">
+                                <option value="GET">GET</option>
+                                <option value="POST">POST</option>
+                                <option value="PUT">PUT</option>
+                            </select>
+                        </div>
+                        <div class="col-12" id="command-group" style="display:none;">
+                            <label class="form-label">监测命令</label>
+                            <input type="text" class="form-control" id="monitor-command" placeholder="netstat -an | findstr :8080">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">监测间隔(秒)</label>
+                            <input type="number" class="form-control" id="check-interval" value="60" min="10">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">超时时间(秒)</label>
+                            <input type="number" class="form-control" id="timeout" value="30" min="5">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">连续失败阈值</label>
+                            <input type="number" class="form-control" id="fail-threshold" value="3" min="1">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">日志保留天数</label>
+                            <input type="number" class="form-control" id="log-retention" value="30" min="1">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">状态</label>
+                            <select class="form-select" id="config-enabled">
+                                <option value="true">启用</option>
+                                <option value="false">禁用</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="saveConfig()">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+<script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+<script>
+    let modal;
+    $(document).ready(function() {
+        modal = new bootstrap.Modal(document.getElementById('configModal'));
+        loadConfigs();
+        $('#monitor-type').change(function() {
+            const type = $(this).val();
+            if (type === 'API') {
+                $('#api-url-group, #api-method-group').show();
+                $('#command-group').hide();
+            } else {
+                $('#api-url-group, #api-method-group').hide();
+                $('#command-group').show();
+            }
+        });
+    });
+
+    function loadConfigs() {
+        $.get('/filemanager/resource-monitor/api/configs', function(data) {
+            if (data.success) {
+                $('#total-count').text(data.totalCount || 0);
+                $('#enabled-count').text(data.enabledCount || 0);
+                renderTable(data.configs || []);
+            }
+        });
+    }
+
+    function renderTable(configs) {
+        const tbody = $('#config-table');
+        tbody.empty();
+        if (configs.length === 0) {
+            tbody.html('<tr><td colspan="8" class="text-center text-muted py-3">暂无配置数据</td></tr>');
+            return;
+        }
+        configs.forEach(function(config) {
+            const statusBadge = config.enabled
+                ? '<span class="badge badge-success">启用</span>'
+                : '<span class="badge badge-secondary">禁用</span>';
+            const lastCheck = config.lastCheckTime ? formatTime(config.lastCheckTime) : '-';
+            const target = config.apiUrl || config.command || '-';
+            const typeName = getTypeName(config.monitorType);
+            const row = '<tr>' +
+                '<td><strong>' + config.name + '</strong></td>' +
+                '<td><span class="badge badge-info">' + typeName + '</span></td>' +
+                '<td><small class="text-muted">' + truncate(target, 40) + '</small></td>' +
+                '<td>' + (config.checkInterval || 60) + '</td>' +
+                '<td>' + (config.logRetentionDays || 30) + '天</td>' +
+                '<td>' + statusBadge + '</td>' +
+                '<td class="text-muted"><small>' + lastCheck + '</small></td>' +
+                '<td>' +
+                '<button class="btn btn-sm btn-outline-primary me-1" onclick="editConfig(' + config.id + ')"><i class="fas fa-edit"></i></button>' +
+                '<button class="btn btn-sm btn-outline-danger" onclick="deleteConfig(' + config.id + ')"><i class="fas fa-trash"></i></button>' +
+                '</td></tr>';
+            tbody.append(row);
+        });
+    }
+
+    function getTypeName(type) {
+        const types = { 'API': 'API监测', 'COMMAND': '命令监测', 'PORT': '端口监测', 'PROCESS': '进程监测' };
+        return types[type] || type;
+    }
+
+    function truncate(str, len) {
+        if (!str) return '';
+        return str.length > len ? str.substring(0, len) + '...' : str;
+    }
+
+    function formatTime(timestamp) {
+        if (!timestamp) return '-';
+        const date = new Date(timestamp);
+        return date.toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function showAddModal() {
+        $('#modalTitle').text('新增配置');
+        $('#configForm')[0].reset();
+        $('#config-id').val('');
+        $('#monitor-type').val('API').change();
+        modal.show();
+    }
+
+    function editConfig(id) {
+        $.get('/filemanager/resource-monitor/api/config/' + id, function(data) {
+            if (data.success && data.config) {
+                const c = data.config;
+                $('#modalTitle').text('编辑配置');
+                $('#config-id').val(c.id);
+                $('#config-name').val(c.name);
+                $('#config-description').val(c.description);
+                $('#monitor-type').val(c.monitorType || 'API').change();
+                $('#api-url').val(c.apiUrl || '');
+                $('#api-method').val(c.apiMethod || 'GET');
+                $('#monitor-command').val(c.command || '');
+                $('#check-interval').val(c.checkInterval || 60);
+                $('#timeout').val(c.timeout || 30);
+                $('#fail-threshold').val(c.consecutiveFailuresThreshold || 3);
+                $('#log-retention').val(c.logRetentionDays || 30);
+                $('#config-enabled').val(c.enabled ? 'true' : 'false');
+                modal.show();
+            }
+        });
+    }
+
+    function saveConfig() {
+        const id = $('#config-id').val();
+        const config = {
+            name: $('#config-name').val(),
+            description: $('#config-description').val(),
+            monitorType: $('#monitor-type').val(),
+            apiUrl: $('#api-url').val(),
+            apiMethod: $('#api-method').val(),
+            command: $('#monitor-command').val(),
+            checkInterval: parseInt($('#check-interval').val()),
+            timeout: parseInt($('#timeout').val()),
+            consecutiveFailuresThreshold: parseInt($('#fail-threshold').val()),
+            logRetentionDays: parseInt($('#log-retention').val()),
+            enabled: $('#config-enabled').val() === 'true'
+        };
+        const url = id
+            ? '/filemanager/resource-monitor/api/config/' + id
+            : '/filemanager/resource-monitor/api/config';
+        const method = id ? 'PUT' : 'POST';
+        $.ajax({ url, method, contentType: 'application/json', data: JSON.stringify(config),
+            success: function(data) {
+                if (data.success) {
+                    showAlert('success', data.message || '保存成功');
+                    modal.hide();
+                    loadConfigs();
+                } else {
+                    showAlert('error', data.message || '保存失败');
+                }
+            },
+            error: function() { showAlert('error', '请求失败'); }
+        });
+    }
+
+    function deleteConfig(id) {
+        if (!confirm('确定要删除该配置吗？')) return;
+        $.ajax({ url: '/filemanager/resource-monitor/api/config/' + id, method: 'DELETE',
+            success: function(data) {
+                if (data.success) {
+                    showAlert('success', '删除成功');
+                    loadConfigs();
+                } else {
+                    showAlert('error', data.message || '删除失败');
+                }
+            },
+            error: function() { showAlert('error', '请求失败'); }
+        });
+    }
+
+    function showAlert(type, message) {
+        const cls = type === 'success' ? 'alert-success' : 'alert-error';
+        const html = '<div class="' + cls + '">' + message + '</div>';
+        $('#alert-container').html(html);
+        setTimeout(function() { $('#alert-container').empty(); }, 3000);
+    }
+</script>
+</body>
+</html>

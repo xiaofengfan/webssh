@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>守护日志</title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f6f8fa;
+            color: #24292f;
+            margin: 0;
+            padding: 0;
+            font-size: 14px;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #ffffff 0%, #f6f8fa 100%);
+            border-bottom: 1px solid #d0d7de;
+            padding: 12px 20px;
+            margin-bottom: 16px;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+            color: #24292f;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+
+        .card-header {
+            background: #f6f8fa;
+            border-bottom: 1px solid #d0d7de;
+            padding: 10px 14px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .card-body {
+            padding: 12px 14px;
+        }
+
+        .nav-tabs {
+            border-bottom: 2px solid #d0d7de;
+            margin-bottom: 12px;
+        }
+
+        .nav-tabs .nav-link {
+            border: none;
+            color: #57606a;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 6px 6px 0 0;
+            font-size: 13px;
+        }
+
+        .nav-tabs .nav-link:hover {
+            color: #24292f;
+            background: #f6f8fa;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: #0969da;
+            border-bottom: 3px solid #0969da;
+            background: #f6f8fa;
+        }
+
+        .log-level {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .log-level-debug { background: rgba(139, 148, 158, 0.15); color: #57606a; }
+        .log-level-info { background: rgba(31, 111, 235, 0.15); color: #0969da; }
+        .log-level-warn { background: rgba(210, 153, 34, 0.15); color: #9a6700; }
+        .log-level-error { background: rgba(218, 54, 51, 0.15); color: #cf222e; }
+
+        .log-type {
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            background: rgba(139, 148, 158, 0.1);
+            color: #57606a;
+        }
+
+        .table {
+            margin-bottom: 0;
+            font-size: 13px;
+        }
+
+        .table thead th {
+            background: #f6f8fa;
+            border-bottom: 1px solid #d0d7de;
+            font-weight: 600;
+            color: #57606a;
+            font-size: 11px;
+            text-transform: uppercase;
+            padding: 8px 10px;
+        }
+
+        .table tbody td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #eaecef;
+            vertical-align: middle;
+        }
+
+        .pagination {
+            margin-top: 12px;
+        }
+
+        .page-link {
+            background-color: #ffffff;
+            border-color: #d0d7de;
+            color: #24292f;
+            font-size: 13px;
+            padding: 6px 12px;
+        }
+
+        .page-link:hover {
+            background-color: #f6f8fa;
+            border-color: #d0d7de;
+            color: #24292f;
+        }
+
+        .page-item.active .page-link {
+            background-color: #0969da;
+            border-color: #0969da;
+            color: #ffffff;
+        }
+
+        .page-item.disabled .page-link {
+            background-color: #ffffff;
+            border-color: #d0d7de;
+            color: #57606a;
+        }
+
+        .stats-card {
+            background: #ffffff;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            padding: 12px 16px;
+            text-align: center;
+        }
+
+        .stats-card .count {
+            font-size: 24px;
+            font-weight: 700;
+            color: #24292f;
+        }
+
+        .stats-card .label {
+            font-size: 12px;
+            color: #57606a;
+            margin-top: 2px;
+        }
+
+        .stats-card.error .count { color: #cf222e; }
+        .stats-card.warning .count { color: #9a6700; }
+        .stats-card.success .count { color: #1a7f37; }
+        .stats-card.info .count { color: #0969da; }
+
+        .filter-form {
+            background: #ffffff;
+            border: 1px solid #d0d7de;
+            border-radius: 6px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+
+        .filter-form .form-control,
+        .filter-form .form-select {
+            background-color: #ffffff;
+            border: 1px solid #d0d7de;
+            color: #24292f;
+            font-size: 13px;
+            padding: 6px 10px;
+            border-radius: 4px;
+        }
+
+        .filter-form .form-control:focus,
+        .filter-form .form-select:focus {
+            background-color: #ffffff;
+            border-color: #0969da;
+            color: #24292f;
+        }
+
+        .btn-sm {
+            padding: 4px 10px;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+
+        .btn-primary {
+            background-color: #0969da;
+            border-color: #0969da;
+            font-size: 13px;
+            padding: 6px 14px;
+        }
+
+        .btn-primary:hover {
+            background-color: #0860ca;
+            border-color: #0860ca;
+        }
+
+        .text-muted { color: #57606a !important; }
+        .text-success { color: #1a7f37 !important; }
+        .text-danger { color: #cf222e !important; }
+        .text-warning { color: #9a6700 !important; }
+
+        .badge {
+            font-weight: 500;
+            padding: 3px 8px;
+            font-size: 11px;
+        }
+
+        .badge-success { background-color: #1a7f37; color: #fff; }
+        .badge-danger { background-color: #cf222e; color: #fff; }
+        .badge-warning { background-color: #9a6700; color: #fff; }
+        .badge-info { background-color: #0969da; color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="fas fa-scroll"></i> 守护日志</h1>
+            </div>
+            <div>
+                <a th:href="@{/daemon/dashboard}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-shield-alt"></i> 守护看板
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid px-4">
+        <div class="row mb-3">
+            <div class="col-md-3 col-sm-6 mb-2">
+                <div class="stats-card info">
+                    <div class="count" id="monitor-count">0</div>
+                    <div class="label"><i class="fas fa-chart-line"></i> 监测日志</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-2">
+                <div class="stats-card success">
+                    <div class="count" id="handling-count">0</div>
+                    <div class="label"><i class="fas fa-hand-holding-medical"></i> 处理日志</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-2">
+                <div class="stats-card error">
+                    <div class="count" id="error-count-stat">0</div>
+                    <div class="label"><i class="fas fa-exclamation-triangle"></i> 异常日志</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-2">
+                <div class="stats-card">
+                    <div class="count" id="total-count">0</div>
+                    <div class="label"><i class="fas fa-list"></i> 总日志数</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-form">
+            <div class="row g-2">
+                <div class="col-md-2 col-sm-6">
+                    <select class="form-select" id="filter-service">
+                        <option value="">全部服务</option>
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <select class="form-select" id="filter-type">
+                        <option value="">全部类型</option>
+                        <option value="MONITOR">监测</option>
+                        <option value="HANDLING">处理</option>
+                        <option value="NOTIFICATION">通知</option>
+                        <option value="RESTART">重启</option>
+                        <option value="STATUS_CHANGE">状态变更</option>
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <select class="form-select" id="filter-level">
+                        <option value="">全部级别</option>
+                        <option value="DEBUG">调试</option>
+                        <option value="INFO">信息</option>
+                        <option value="WARN">警告</option>
+                        <option value="ERROR">错误</option>
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <input type="text" class="form-control" id="filter-keyword" placeholder="搜索关键字...">
+                </div>
+                <div class="col-md-2 col-sm-6">
+                    <button class="btn btn-primary btn-sm" onclick="loadLogs(0)">
+                        <i class="fas fa-search"></i> 查询
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="resetFilter()">
+                        <i class="fas fa-redo"></i> 重置
+                    </button>
+                </div>
+                <div class="col-md-2 col-sm-6 text-end">
+                    <select class="form-select" id="filter-size" onchange="loadLogs(0)" style="width: auto;">
+                        <option value="20">20条/页</option>
+                        <option value="50">50条/页</option>
+                        <option value="100">100条/页</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <ul class="nav nav-tabs" id="logTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all" type="button" role="tab" aria-selected="true">
+                    <i class="fas fa-list"></i> 全部日志
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="monitor-tab" data-bs-toggle="tab" data-bs-target="#monitor" type="button" role="tab">
+                    <i class="fas fa-chart-line"></i> 监测日志
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="handling-tab" data-bs-toggle="tab" data-bs-target="#handling" type="button" role="tab">
+                    <i class="fas fa-hand-holding-medical"></i> 处理日志
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="error-tab" data-bs-toggle="tab" data-bs-target="#error" type="button" role="tab">
+                    <i class="fas fa-exclamation-triangle"></i> 异常日志
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="logTabContent">
+            <div class="tab-pane fade show active" id="all" role="tabpanel">
+                <div class="card">
+                    <div class="card-body" style="padding: 0;">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 140px;">时间</th>
+                                        <th style="width: 70px;">级别</th>
+                                        <th style="width: 80px;">类型</th>
+                                        <th>服务</th>
+                                        <th>内容</th>
+                                        <th style="width: 70px;">结果</th>
+                                        <th style="width: 80px;">耗时</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="log-table-body">
+                                    <tr><td colspan="7" class="text-center text-muted py-4">加载中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="monitor" role="tabpanel">
+                <div class="card">
+                    <div class="card-body" style="padding: 0;">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 140px;">时间</th>
+                                        <th style="width: 70px;">级别</th>
+                                        <th>服务</th>
+                                        <th>内容</th>
+                                        <th style="width: 70px;">结果</th>
+                                        <th style="width: 80px;">耗时</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="monitor-table-body">
+                                    <tr><td colspan="6" class="text-center text-muted py-4">加载中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="handling" role="tabpanel">
+                <div class="card">
+                    <div class="card-body" style="padding: 0;">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 140px;">时间</th>
+                                        <th style="width: 70px;">级别</th>
+                                        <th>服务</th>
+                                        <th>内容</th>
+                                        <th style="width: 70px;">结果</th>
+                                        <th style="width: 80px;">耗时</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="handling-table-body">
+                                    <tr><td colspan="6" class="text-center text-muted py-4">加载中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-pane fade" id="error" role="tabpanel">
+                <div class="card">
+                    <div class="card-body" style="padding: 0;">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-sm">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 140px;">时间</th>
+                                        <th style="width: 70px;">级别</th>
+                                        <th style="width: 80px;">类型</th>
+                                        <th>服务</th>
+                                        <th>内容</th>
+                                        <th>错误信息</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="error-table-body">
+                                    <tr><td colspan="6" class="text-center text-muted py-4">加载中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="pagination-container" class="d-flex justify-content-center"></div>
+    </div>
+
+    <script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+    <script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+    <script>
+        let currentPage = 0;
+        let currentType = '';
+
+        $(document).ready(function() {
+            loadServices();
+            loadStatistics();
+            loadLogs(0);
+
+            $('#logTab').on('shown.bs.tab', function(e) {
+                const target = e.target.id;
+                if (target === 'monitor-tab') {
+                    currentType = 'MONITOR';
+                    loadMonitorLogs();
+                } else if (target === 'handling-tab') {
+                    currentType = 'HANDLING';
+                    loadHandlingLogs();
+                } else if (target === 'error-tab') {
+                    currentType = 'ERROR';
+                    loadErrorLogs();
+                } else {
+                    currentType = '';
+                    loadLogs(0);
+                }
+            });
+        });
+
+        function loadServices() {
+            $.get('/filemanager/appservice/api/all', function(services) {
+                const select = $('#filter-service');
+                services.forEach(function(service) {
+                    select.append('<option value="' + service.id + '">' + service.name + '</option>');
+                });
+            });
+        }
+
+        function loadStatistics() {
+            $.get('/filemanager/daemon/api/logs/statistics', function(data) {
+                $('#monitor-count').text(data.monitorCount || 0);
+                $('#handling-count').text(data.handlingCount || 0);
+                $('#error-count-stat').text(data.errorCount || 0);
+                const total = (data.monitorCount || 0) + (data.handlingCount || 0) + (data.errorCount || 0);
+                $('#total-count').text(total);
+            });
+        }
+
+        function loadLogs(page) {
+            currentPage = page;
+            const serviceId = $('#filter-service').val();
+            const logType = $('#filter-type').val();
+            const logLevel = $('#filter-level').val();
+            const keyword = $('#filter-keyword').val();
+            const size = $('#filter-size').val();
+
+            let url = '/filemanager/daemon/api/logs?page=' + page + '&size=' + size;
+            if (serviceId) url += '&serviceId=' + serviceId;
+            if (logType) url += '&logType=' + logType;
+            if (logLevel) url += '&logLevel=' + logLevel;
+
+            $.get(url, function(data) {
+                renderLogTable(data.content || []);
+                renderPagination(data);
+            }).fail(function() {
+                $('#log-table-body').html('<tr><td colspan="7" class="text-center text-danger py-4">加载失败</td></tr>');
+            });
+        }
+
+        function loadMonitorLogs() {
+            $.get('/filemanager/daemon/api/logs/type/MONITOR?size=50', function(data) {
+                renderLogTable(data.content || [], 'monitor-table-body');
+            }).fail(function() {
+                $('#monitor-table-body').html('<tr><td colspan="6" class="text-center text-danger py-4">加载失败</td></tr>');
+            });
+        }
+
+        function loadHandlingLogs() {
+            $.get('/filemanager/daemon/api/logs/type/HANDLING?size=50', function(data) {
+                renderLogTable(data.content || [], 'handling-table-body');
+            }).fail(function() {
+                $('#handling-table-body').html('<tr><td colspan="6" class="text-center text-danger py-4">加载失败</td></tr>');
+            });
+        }
+
+        function loadErrorLogs() {
+            $.get('/filemanager/daemon/api/logs/level/ERROR?size=50', function(data) {
+                renderErrorTable(data.content || []);
+            }).fail(function() {
+                $('#error-table-body').html('<tr><td colspan="6" class="text-center text-danger py-4">加载失败</td></tr>');
+            });
+        }
+
+        function renderLogTable(logs, tbodyId) {
+            tbodyId = tbodyId || 'log-table-body';
+            const tbody = $('#' + tbodyId);
+            tbody.empty();
+
+            if (!logs || logs.length === 0) {
+                tbody.html('<tr><td colspan="7" class="text-center text-muted py-4"><i class="fas fa-inbox" style="font-size: 32px;"></i><p class="mt-2">暂无日志数据</p></td></tr>');
+                return;
+            }
+
+            logs.forEach(function(log) {
+                const levelClass = getLevelClass(log.logLevel);
+                const levelText = getLevelText(log.logLevel);
+                const typeText = getTypeText(log.logType);
+                const resultText = getResultText(log.result);
+                const resultClass = getResultClass(log.result);
+                const time = log.logTime ? formatTime(log.logTime) : '-';
+                const duration = log.duration ? log.duration + 'ms' : '-';
+
+                const row = '<tr>' +
+                    '<td class="text-nowrap">' + time + '</td>' +
+                    '<td><span class="log-level ' + levelClass + '">' + levelText + '</span></td>' +
+                    '<td><span class="log-type">' + typeText + '</span></td>' +
+                    '<td>' + (log.serviceName || '-') + '</td>' +
+                    '<td>' + (log.logContent || '-') + '</td>' +
+                    '<td><span class="' + resultClass + '">' + resultText + '</span></td>' +
+                    '<td>' + duration + '</td>' +
+                    '</tr>';
+                tbody.append(row);
+            });
+        }
+
+        function renderErrorTable(logs) {
+            const tbody = $('#error-table-body');
+            tbody.empty();
+
+            if (!logs || logs.length === 0) {
+                tbody.html('<tr><td colspan="6" class="text-center text-muted py-4"><i class="fas fa-check-circle" style="font-size: 32px; color: #1a7f37;"></i><p class="mt-2">暂无异常日志</p></td></tr>');
+                return;
+            }
+
+            logs.forEach(function(log) {
+                const levelClass = getLevelClass(log.logLevel);
+                const levelText = getLevelText(log.logLevel);
+                const typeText = getTypeText(log.logType);
+                const time = log.logTime ? formatTime(log.logTime) : '-';
+
+                const row = '<tr class="table-danger">' +
+                    '<td class="text-nowrap">' + time + '</td>' +
+                    '<td><span class="log-level ' + levelClass + '">' + levelText + '</span></td>' +
+                    '<td><span class="log-type">' + typeText + '</span></td>' +
+                    '<td>' + (log.serviceName || '-') + '</td>' +
+                    '<td>' + (log.logContent || '-') + '</td>' +
+                    '<td class="text-danger">' + (log.errorMessage || '-') + '</td>' +
+                    '</tr>';
+                tbody.append(row);
+            });
+        }
+
+        function renderPagination(data) {
+            const container = $('#pagination-container');
+            container.empty();
+
+            if (!data || !data.totalPages || data.totalPages <= 1) return;
+
+            let html = '<ul class="pagination">';
+            html += '<li class="page-item ' + (data.first ? 'disabled' : '') + '">' +
+                '<a class="page-link" href="#" onclick="loadLogs(' + (data.number - 1) + '); return false;">上一页</a></li>';
+
+            for (let i = 0; i < data.totalPages; i++) {
+                if (i < 5 || i === data.number || i === data.totalPages - 1) {
+                    html += '<li class="page-item ' + (i === data.number ? 'active' : '') + '">' +
+                        '<a class="page-link" href="#" onclick="loadLogs(' + i + '); return false;">' + (i + 1) + '</a></li>';
+                } else if (i === 5) {
+                    html += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+                }
+            }
+
+            html += '<li class="page-item ' + (data.last ? 'disabled' : '') + '">' +
+                '<a class="page-link" href="#" onclick="loadLogs(' + (data.number + 1) + '); return false;">下一页</a></li>';
+            html += '</ul>';
+
+            container.html(html);
+        }
+
+        function resetFilter() {
+            $('#filter-service').val('');
+            $('#filter-type').val('');
+            $('#filter-level').val('');
+            $('#filter-keyword').val('');
+            loadLogs(0);
+        }
+
+        function getLevelClass(level) {
+            switch(level) {
+                case 'DEBUG': return 'log-level-debug';
+                case 'INFO': return 'log-level-info';
+                case 'WARN': return 'log-level-warn';
+                case 'ERROR': return 'log-level-error';
+                default: return 'log-level-info';
+            }
+        }
+
+        function getLevelText(level) {
+            switch(level) {
+                case 'DEBUG': return '调试';
+                case 'INFO': return '信息';
+                case 'WARN': return '警告';
+                case 'ERROR': return '错误';
+                default: return level || '-';
+            }
+        }
+
+        function getTypeText(type) {
+            switch(type) {
+                case 'MONITOR': return '监测';
+                case 'HANDLING': return '处理';
+                case 'NOTIFICATION': return '通知';
+                case 'RESTART': return '重启';
+                case 'STATUS_CHANGE': return '状态变更';
+                default: return type || '-';
+            }
+        }
+
+        function getResultText(result) {
+            switch(result) {
+                case 'SUCCESS': return '成功';
+                case 'FAILURE': return '失败';
+                case 'PARTIAL': return '部分';
+                default: return result || '-';
+            }
+        }
+
+        function getResultClass(result) {
+            switch(result) {
+                case 'SUCCESS': return 'text-success';
+                case 'FAILURE': return 'text-danger';
+                case 'PARTIAL': return 'text-warning';
+                default: return 'text-muted';
+            }
+        }
+
+        function formatTime(timestamp) {
+            if (!timestamp) return '-';
+            const date = new Date(timestamp);
+            return date.toLocaleString('zh-CN', {
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+    </script>
+</body>
+</html>

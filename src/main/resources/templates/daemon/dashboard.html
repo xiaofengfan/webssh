@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>服务守护看板</title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f6f8fa;
+            color: #24292f;
+            margin: 0;
+            padding: 0;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #ffffff 0%, #f6f8fa 100%);
+            border-bottom: 1px solid #d0d7de;
+            padding: 20px 24px;
+            margin-bottom: 24px;
+        }
+
+        .page-header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+            color: #24292f;
+        }
+
+        .page-header p {
+            margin: 8px 0 0 0;
+            color: #57606a;
+        }
+
+        .stats-card {
+            background: #ffffff;
+            border: 1px solid #d0d7de;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+
+        .stats-card .stat-item {
+            text-align: center;
+            padding: 16px;
+        }
+
+        .stats-card .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+        }
+
+        .stats-card .stat-label {
+            font-size: 14px;
+            color: #57606a;
+            margin-top: 4px;
+        }
+
+        .card {
+            background: #ffffff;
+            border: 1px solid #d0d7de;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+
+        .card-header {
+            background: #f6f8fa;
+            border-bottom: 1px solid #d0d7de;
+            padding: 16px 20px;
+            font-weight: 600;
+            color: #24292f;
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .table {
+            margin-bottom: 0;
+            color: #24292f;
+        }
+
+        .table thead th {
+            background-color: #f6f8fa;
+            border-bottom: 2px solid #d0d7de;
+            font-weight: 600;
+            color: #57606a;
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .table tbody tr {
+            border-bottom: 1px solid #eaecef;
+        }
+
+        .table tbody tr:hover {
+            background-color: #f6f8fa;
+        }
+
+        .table tbody td {
+            vertical-align: middle;
+            font-size: 14px;
+            border: none;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .status-running {
+            background-color: rgba(35, 134, 54, 0.15);
+            color: #1a7f37;
+            border: 1px solid #238636;
+        }
+
+        .status-error {
+            background-color: rgba(218, 54, 51, 0.15);
+            color: #cf222e;
+            border: 1px solid #da3633;
+        }
+
+        .status-stopped {
+            background-color: rgba(139, 148, 158, 0.15);
+            color: #57606a;
+            border: 1px solid #6e7781;
+        }
+
+        .status-maintenance {
+            background-color: rgba(210, 153, 34, 0.15);
+            color: #9a6700;
+            border: 1px solid #bf8700;
+        }
+
+        .btn-action {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-right: 6px;
+        }
+
+        .btn-info-custom {
+            background: rgba(31, 111, 235, 0.15);
+            color: #0969da;
+            border: 1px solid #0969da;
+        }
+
+        .btn-info-custom:hover {
+            background: rgba(31, 111, 235, 0.25);
+        }
+
+        .btn-warning-custom {
+            background: rgba(210, 153, 34, 0.15);
+            color: #9a6700;
+            border: 1px solid #bf8700;
+        }
+
+        .btn-warning-custom:hover {
+            background: rgba(210, 153, 34, 0.25);
+        }
+
+        .btn-primary-custom {
+            background: rgba(31, 111, 235, 0.15);
+            color: #0969da;
+            border: 1px solid #0969da;
+        }
+
+        .btn-primary-custom:hover {
+            background: #0969da;
+            color: white;
+        }
+
+        .btn-danger-custom {
+            background: rgba(218, 54, 51, 0.15);
+            color: #cf222e;
+            border: 1px solid #da3633;
+        }
+
+        .btn-danger-custom:hover {
+            background: rgba(218, 54, 51, 0.25);
+        }
+
+        .alert-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: #cf222e;
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .alert-panel {
+            background: rgba(218, 54, 51, 0.08);
+            border: 1px solid rgba(218, 54, 51, 0.3);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .alert-panel h6 {
+            color: #cf222e;
+            margin-bottom: 8px;
+        }
+
+        .alert-panel .alert-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(218, 54, 51, 0.15);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+        }
+
+        .log-entry {
+            padding: 12px;
+            border-bottom: 1px solid #eaecef;
+            font-size: 13px;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+        }
+
+        .log-time {
+            color: #57606a;
+            font-size: 12px;
+        }
+
+        .log-level {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .log-level-debug {
+            background: rgba(139, 148, 158, 0.15);
+            color: #57606a;
+        }
+
+        .log-level-info {
+            background: rgba(31, 111, 235, 0.15);
+            color: #0969da;
+        }
+
+        .log-level-warn {
+            background: rgba(210, 153, 34, 0.15);
+            color: #9a6700;
+        }
+
+        .log-level-error {
+            background: rgba(218, 54, 51, 0.15);
+            color: #cf222e;
+        }
+
+        .text-success { color: #1a7f37 !important; }
+        .text-danger { color: #cf222e !important; }
+        .text-warning { color: #9a6700 !important; }
+        .text-info { color: #0969da !important; }
+        .text-secondary { color: #57606a !important; }
+
+        .table-scroll {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .table-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .table-scroll::-webkit-scrollbar-track {
+            background: #f6f8fa;
+        }
+
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: #d0d7de;
+            border-radius: 3px;
+        }
+
+        .result-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .result-success {
+            background: rgba(35, 134, 54, 0.15);
+            color: #1a7f37;
+        }
+
+        .result-failure {
+            background: rgba(218, 54, 51, 0.15);
+            color: #cf222e;
+        }
+
+        .result-warning {
+            background: rgba(210, 153, 34, 0.15);
+            color: #9a6700;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #57606a;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .alert-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .alert-item {
+            padding: 12px;
+            border-bottom: 1px solid #eaecef;
+            background: rgba(218, 54, 51, 0.03);
+        }
+
+        .alert-item:last-child {
+            border-bottom: none;
+        }
+
+        .alert-item .service-name {
+            font-weight: 600;
+            color: #24292f;
+        }
+
+        .alert-item .error-msg {
+            color: #cf222e;
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+        .alert-item .error-time {
+            color: #57606a;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="fas fa-shield-alt"></i> 服务守护看板</h1>
+                <p class="mb-0 mt-2">实时监控和管理应用服务状态</p>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-primary" onclick="refreshData()">
+                    <i class="fas fa-sync-alt"></i> 刷新
+                </button>
+                <a th:href="@{/daemon/logs}" class="btn btn-outline-secondary">
+                    <i class="fas fa-scroll"></i> 守护日志
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid px-4">
+        <div th:if="${errorCount > 0}" class="alert-panel">
+            <div class="d-flex align-items-center">
+                <div class="alert-icon">
+                    <i class="fas fa-exclamation-triangle text-danger"></i>
+                </div>
+                <div>
+                    <h6 class="mb-1"><i class="fas fa-bell"></i> 服务告警</h6>
+                    <p class="mb-0">检测到 <strong th:text="${errorCount}">0</strong> 个服务异常，请及时处理！</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-card">
+            <div class="row">
+                <div class="col-md-2 col-sm-4">
+                    <div class="stat-item">
+                        <div class="stat-value text-success" th:text="${runningCount}">0</div>
+                        <div class="stat-label">运行中</div>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4">
+                    <div class="stat-item">
+                        <div class="stat-value text-danger" th:text="${errorCount}">0</div>
+                        <div class="stat-label">异常</div>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4">
+                    <div class="stat-item">
+                        <div class="stat-value text-secondary" th:text="${stoppedCount}">0</div>
+                        <div class="stat-label">已停止</div>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4">
+                    <div class="stat-item">
+                        <div class="stat-value text-warning" th:text="${maintenanceCount}">0</div>
+                        <div class="stat-label">维护中</div>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4">
+                    <div class="stat-item">
+                        <div class="stat-value text-info" th:text="${handledCount}">0</div>
+                        <div class="stat-label">已处理</div>
+                    </div>
+                </div>
+                <div class="col-md-2 col-sm-4">
+                    <div class="stat-item">
+                        <div class="stat-value" th:text="${totalCount}">0</div>
+                        <div class="stat-label">服务总数</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-server"></i> 监测服务状态
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive table-scroll">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>服务名称</th>
+                                        <th>状态</th>
+                                        <th>服务器</th>
+                                        <th>最近检查</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:if="${#lists.isEmpty(services)}">
+                                        <td colspan="5" class="empty-state">
+                                            <i class="fas fa-inbox"></i>
+                                            <p class="mt-2">暂无服务数据</p>
+                                        </td>
+                                    </tr>
+                                    <tr th:each="service : ${services}" th:classappend="${service.status == 'error'} ? 'table-danger' : ''">
+                                        <td th:text="${service.serviceName}">-</td>
+                                        <td>
+                                            <span class="status-badge" th:classappend="${service.status == 'running' ? 'status-running' : service.status == 'error' ? 'status-error' : (service.status == 'maintenance' ? 'status-maintenance' : 'status-stopped')}"
+                                                  th:text="${service.status == 'running' ? '运行中' : service.status == 'error' ? '异常' : (service.status == 'maintenance' ? '维护中' : '已停止')}">
+                                            </span>
+                                        </td>
+                                        <td th:text="${service.serverName != null ? service.serverName : '-'}">-</td>
+                                        <td th:text="${service.lastCheckTime != null ? #dates.format(service.lastCheckTime, 'MM-dd HH:mm:ss') : '-'}">-</td>
+                                        <td>
+                                            <a th:href="@{/daemon/serviceDetail/{id}(id=${service.id})}" class="btn-action btn-info-custom btn-sm">
+                                                <i class="fas fa-info-circle"></i> 详情
+                                            </a>
+                                            <button class="btn-action btn-warning-custom btn-sm" th:attr="onclick='restartService(' + ${service.id} + ')'" th:if="${service.status == 'running'}">
+                                                <i class="fas fa-redo"></i> 重启
+                                            </button>
+                                            <button class="btn-action btn-primary-custom btn-sm" th:attr="onclick='executeMonitor(' + ${service.id} + ')'">
+                                                <i class="fas fa-sync-alt"></i> 检测
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-exclamation-circle"></i> 最近处理异常警告
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="alert-list" th:if="${not #lists.isEmpty(errorLogs)}">
+                            <div class="alert-item" th:each="log : ${errorLogs}">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="service-name" th:text="${log.serviceName != null ? log.serviceName : '未知服务'}">服务名称</div>
+                                    <span class="log-level log-level-error" th:text="${log.logLevel}">ERROR</span>
+                                </div>
+                                <div class="error-msg" th:text="${log.logContent}">错误信息</div>
+                                <div class="error-time" th:text="${log.logTime != null ? #dates.format(log.logTime, 'yyyy-MM-dd HH:mm:ss') : '-'}">时间</div>
+                            </div>
+                        </div>
+                        <div class="empty-state" th:if="${#lists.isEmpty(errorLogs)}">
+                            <i class="fas fa-check-circle text-success"></i>
+                            <p class="mt-2">暂无异常处理记录</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-scroll"></i> 守护日志
+                <a th:href="@{/daemon/logs}" class="btn btn-sm btn-link float-end">查看更多</a>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive table-scroll">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>服务名称</th>
+                                <th>日志类型</th>
+                                <th>日志级别</th>
+                                <th>日志内容</th>
+                                <th>结果</th>
+                                <th>时间</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:if="${#lists.isEmpty(recentHandlingLogs)}">
+                                <td colspan="6" class="empty-state">
+                                    <i class="fas fa-inbox"></i>
+                                    <p class="mt-2">暂无守护日志</p>
+                                </td>
+                            </tr>
+                            <tr th:each="log : ${recentHandlingLogs}">
+                                <td th:text="${log.serviceName != null ? log.serviceName : '-'}">-</td>
+                                <td th:text="${log.logType != null ? log.logType : '-'}">-</td>
+                                <td>
+                                    <span class="log-level" th:classappend="${'DEBUG' == log.logLevel} ? 'log-level-debug' : ('INFO' == log.logLevel ? 'log-level-info' : ('WARN' == log.logLevel ? 'log-level-warn' : 'log-level-error'))"
+                                          th:text="${log.logLevel}">INFO</span>
+                                </td>
+                                <td th:text="${log.logContent != null ? (#strings.length(log.logContent) > 50 ? #strings.substring(log.logContent, 0, 50) + '...' : log.logContent) : '-'}">-</td>
+                                <td>
+                                    <span class="result-badge" th:classappend="${'success' == log.result} ? 'result-success' : ('failure' == log.result ? 'result-failure' : 'result-warning')"
+                                          th:text="${'success' == log.result} ? '成功' : ('failure' == log.result ? '失败' : '部分成功')}">-</span>
+                                </td>
+                                <td th:text="${log.logTime != null ? #dates.format(log.logTime, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="logDetailModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-scroll"></i> 日志详情</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="logDetailContent"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+    <script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+    <script>
+        function refreshData() {
+            location.reload();
+        }
+
+        function restartService(serviceId) {
+            if (confirm('确定要重启该服务吗？')) {
+                $.post('/filemanager/daemon/restartService/' + serviceId, function(data) {
+                    alert(data.message);
+                    if (data.success) {
+                        location.reload();
+                    }
+                });
+            }
+        }
+
+        function executeMonitor(serviceId) {
+            $.post('/filemanager/daemon/executeMonitor/' + serviceId, function(data) {
+                alert(data.message);
+                if (data.success) {
+                    location.reload();
+                }
+            });
+        }
+
+        var allLogs = /*[[${recentHandlingLogs}]]*/ [];
+
+        function showLogDetail(logId) {
+            var log = allLogs.find(function(l) { return l.id === logId; });
+            if (!log) {
+                alert('日志详情不存在');
+                return;
+            }
+
+            var html = '<div class="mb-3"><strong>服务名称：</strong>' + (log.serviceName || '-') + '</div>';
+            html += '<div class="mb-3"><strong>日志类型：</strong>' + (log.logType || '-') + '</div>';
+            html += '<div class="mb-3"><strong>日志级别：</strong>' + (log.logLevel || '-') + '</div>';
+            html += '<div class="mb-3"><strong>结果：</strong>' + (log.result || '-') + '</div>';
+            html += '<div class="mb-3"><strong>时间：</strong>' + (log.logTime || '-') + '</div>';
+            html += '<div class="mb-3"><strong>日志内容：</strong><br>' + (log.logContent || '-') + '</div>';
+            if (log.errorMessage) {
+                html += '<div class="mb-3 text-danger"><strong>错误信息：</strong><br>' + log.errorMessage + '</div>';
+            }
+            if (log.operator) {
+                html += '<div class="mb-3"><strong>操作人：</strong>' + log.operator + '</div>';
+            }
+            if (log.duration) {
+                html += '<div class="mb-3"><strong>耗时：</strong>' + log.duration + 'ms</div>';
+            }
+
+            document.getElementById('logDetailContent').innerHTML = html;
+            var modal = new bootstrap.Modal(document.getElementById('logDetailModal'));
+            modal.show();
+        }
+    </script>
+</body>
+</html>

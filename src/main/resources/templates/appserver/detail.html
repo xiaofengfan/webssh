@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>服务器详情 - <span th:text="${server.name}"></span></title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+            color: white;
+            padding: 24px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .page-header h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
+            margin-bottom: 20px;
+        }
+
+        .info-card h5 {
+            margin-bottom: 20px;
+            color: #262626;
+            font-weight: 600;
+            border-bottom: 1px solid #f0f0f0;
+            padding-bottom: 12px;
+        }
+
+        .info-row {
+            display: flex;
+            margin-bottom: 16px;
+        }
+
+        .info-label {
+            width: 140px;
+            color: #8c8c8c;
+            font-size: 14px;
+        }
+
+        .info-value {
+            flex: 1;
+            color: #262626;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.running {
+            background: #f6ffed;
+            color: #52c41a;
+        }
+
+        .status-badge.stopped {
+            background: #f5f5f5;
+            color: #8c8c8c;
+        }
+
+        .status-badge.error {
+            background: #fff2f0;
+            color: #f5222d;
+        }
+
+        .status-badge.starting {
+            background: #e6f7ff;
+            color: #1890ff;
+        }
+
+        .status-badge.stopping {
+            background: #fffbe6;
+            color: #faad14;
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .status-badge.running::before { background: #52c41a; }
+        .status-badge.stopped::before { background: #8c8c8c; }
+        .status-badge.error::before { background: #f5222d; }
+        .status-badge.starting::before { background: #1890ff; }
+        .status-badge.stopping::before { background: #faad14; }
+
+        .metric-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1890ff;
+            margin-bottom: 4px;
+        }
+
+        .metric-label {
+            font-size: 13px;
+            color: #8c8c8c;
+        }
+
+        .btn-action {
+            padding: 8px 20px;
+            font-size: 14px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-start {
+            background: #52c41a;
+            color: white;
+        }
+
+        .btn-start:hover {
+            background: #389e0d;
+        }
+
+        .btn-stop {
+            background: #ff4d4f;
+            color: white;
+        }
+
+        .btn-stop:hover {
+            background: #cf1322;
+        }
+
+        .btn-restart {
+            background: #faad14;
+            color: white;
+        }
+
+        .btn-restart:hover {
+            background: #d48806;
+        }
+
+        .btn-primary {
+            background: #1890ff;
+            border-color: #1890ff;
+        }
+
+        .btn-primary:hover {
+            background: #096dd9;
+            border-color: #096dd9;
+        }
+
+        .command-box {
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+            border-radius: 4px;
+            padding: 12px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 13px;
+            color: #52c41a;
+            margin-bottom: 12px;
+        }
+
+        .command-box.stop {
+            background: #fff2f0;
+            border-color: #ffa39e;
+            color: #f5222d;
+        }
+
+        .command-box.status {
+            background: #e6f7ff;
+            border-color: #91d5ff;
+            color: #1890ff;
+        }
+
+        .health-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .health-status.passed {
+            background: #f6ffed;
+            border: 1px solid #b7eb8f;
+        }
+
+        .health-status.failed {
+            background: #fff2f0;
+            border: 1px solid #ffa39e;
+        }
+
+        .health-status.unknown {
+            background: #f5f5f5;
+            border: 1px solid #d9d9d9;
+        }
+
+        .health-icon {
+            font-size: 24px;
+        }
+
+        .health-status.passed .health-icon { color: #52c41a; }
+        .health-status.failed .health-icon { color: #f5222d; }
+        .health-status.unknown .health-icon { color: #8c8c8c; }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #1890ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h2>
+                    <i th:class="${server.serverTypeIconClass}"></i>
+                    <span th:text="${server.name}"></span>
+                </h2>
+                <p class="mb-0 mt-2" style="opacity: 0.9;" th:text="${server.description} ?: '无描述'"></p>
+            </div>
+            <div>
+                <a th:href="@{/appserver}" class="btn btn-light">
+                    <i class="fas fa-arrow-left"></i> 返回列表
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary" onclick="refreshData()">
+                <i class="fas fa-sync-alt"></i> 刷新
+            </button>
+            <a th:href="@{/appserver/logs-page/{id}(id=${server.id})}" class="btn btn-secondary">
+                <i class="fas fa-file-alt"></i> 查看日志
+            </a>
+        </div>
+        <div class="d-flex gap-2" id="actionButtons">
+            <!-- 操作按钮将在这里动态加载 -->
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- 左侧：基本信息 -->
+        <div class="col-lg-6">
+            <div class="info-card">
+                <h5><i class="fas fa-info-circle"></i> 基本信息</h5>
+                <div class="info-row">
+                    <div class="info-label">服务器ID</div>
+                    <div class="info-value" th:text="${server.id}"></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">服务器名称</div>
+                    <div class="info-value" th:text="${server.name}"></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">服务器类型</div>
+                    <div class="info-value">
+                        <i th:class="${server.serverTypeIconClass}"></i>
+                        <span th:text="${server.serverTypeDisplayName}"></span>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">当前状态</div>
+                    <div class="info-value">
+                        <span class="status-badge" th:classappend="${server.statusBadgeClass}" th:text="${server.statusDisplayName}"></span>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">主机地址</div>
+                    <div class="info-value" th:text="${server.host} + ':' + ${server.port}"></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">部署路径</div>
+                    <div class="info-value" th:text="${server.deployPath} ?: '未配置'"></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">进程PID</div>
+                    <div class="info-value" id="pidValue" th:text="${server.pid} ?: '未运行'"></div>
+                </div>
+            </div>
+
+            <div class="info-card">
+                <h5><i class="fas fa-cog"></i> 配置信息</h5>
+                <div class="info-row">
+                    <div class="info-label">自动启动</div>
+                    <div class="info-value">
+                        <i th:class="${server.autoStart} ? 'fas fa-check-circle text-success' : 'fas fa-times-circle text-secondary'"></i>
+                        <span th:text="${server.autoStart} ? '已启用' : '未启用'"></span>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">自动重启</div>
+                    <div class="info-value">
+                        <i th:class="${server.autoRestart} ? 'fas fa-check-circle text-success' : 'fas fa-times-circle text-secondary'"></i>
+                        <span th:text="${server.autoRestart} ? '已启用' : '未启用'"></span>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">检查间隔</div>
+                    <div class="info-value" th:text="${server.checkInterval} + ' 秒'"></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">最大重启次数</div>
+                    <div class="info-value" th:text="${server.maxRestartAttempts}"></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">健康检查URL</div>
+                    <div class="info-value" th:text="${server.healthCheckUrl} ?: '未配置'"></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">日志路径</div>
+                    <div class="info-value" th:text="${server.logPath} ?: '未配置'"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：运行时信息 -->
+        <div class="col-lg-6">
+            <div class="info-card">
+                <h5><i class="fas fa-heartbeat"></i> 健康状态</h5>
+                <div id="healthStatus" class="health-status unknown">
+                    <i class="fas fa-question-circle health-icon"></i>
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 4px;">未检查</div>
+                        <div style="font-size: 13px; color: #8c8c8c;">点击刷新按钮进行健康检查</div>
+                    </div>
+                </div>
+                <button class="btn btn-primary w-100" onclick="performHealthCheck()">
+                    <i class="fas fa-stethoscope"></i> 执行健康检查
+                </button>
+            </div>
+
+            <div class="info-card">
+                <h5><i class="fas fa-tachometer-alt"></i> 运行时指标</h5>
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <div class="metric-card">
+                            <div class="metric-value" id="cpuUsage">-</div>
+                            <div class="metric-label">CPU使用率</div>
+                        </div>
+                    </div>
+                    <div class="col-6 mb-3">
+                        <div class="metric-card">
+                            <div class="metric-value" id="memoryUsage">-</div>
+                            <div class="metric-label">内存使用</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-card">
+                            <div class="metric-value" id="uptime">-</div>
+                            <div class="metric-label">运行时间</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="metric-card">
+                            <div class="metric-value" id="restartCount" th:text="${server.restartCount}">0</div>
+                            <div class="metric-label">重启次数</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-card">
+                <h5><i class="fas fa-terminal"></i> 命令配置</h5>
+                <div class="mb-2">
+                    <small class="text-muted">启动命令</small>
+                    <div class="command-box" th:text="${server.startCommand} ?: '未配置'"></div>
+                </div>
+                <div class="mb-2">
+                    <small class="text-muted">停止命令</small>
+                    <div class="command-box stop" th:text="${server.stopCommand} ?: '未配置'"></div>
+                </div>
+                <div class="mb-2">
+                    <small class="text-muted">状态检查命令</small>
+                    <div class="command-box status" th:text="${server.statusCommand} ?: '未配置'"></div>
+                </div>
+            </div>
+
+            <div class="info-card">
+                <h5><i class="fas fa-clock"></i> 时间信息</h5>
+                <div class="info-row">
+                    <div class="info-label">创建时间</div>
+                    <div class="info-value" th:text="${#dates.format(server.createTime, 'yyyy-MM-dd HH:mm:ss')}"></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">最后启动</div>
+                    <div class="info-value" th:text="${server.lastStartTime} ? ${#dates.format(server.lastStartTime, 'yyyy-MM-dd HH:mm:ss')} : '从未启动'"></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">最后停止</div>
+                    <div class="info-value" th:text="${server.lastStopTime} ? ${#dates.format(server.lastStopTime, 'yyyy-MM-dd HH:mm:ss')} : '从未停止'"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+    <!-- jQuery -->
+    <script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+
+    <script th:inline="javascript">
+        const serverId = [[${server.id}]];
+        let serverStatus = [[${server.status}]];
+
+        $(document).ready(function() {
+            updateActionButtons();
+            refreshData();
+            
+            // 每10秒自动刷新
+            setInterval(function() {
+                if (document.visibilityState === 'visible') {
+                    refreshData();
+                }
+            }, 10000);
+        });
+
+        function updateActionButtons() {
+            const container = $('#actionButtons');
+            container.empty();
+
+            if (serverStatus === 'STOPPED' || serverStatus === 'ERROR' || serverStatus === 'UNKNOWN') {
+                container.append(`<button class="btn-action btn-start" onclick="startServer()">
+                    <i class="fas fa-play"></i> 启动
+                </button>`);
+            }
+
+            if (serverStatus === 'RUNNING') {
+                container.append(`<button class="btn-action btn-stop" onclick="stopServer()">
+                    <i class="fas fa-stop"></i> 停止
+                </button>`);
+                container.append(`<button class="btn-action btn-restart" onclick="restartServer()">
+                    <i class="fas fa-redo"></i> 重启
+                </button>`);
+            }
+        }
+
+        function refreshData() {
+            // 获取服务器最新信息
+            $.get(`/filemanager/appserver/${serverId}`, function(data) {
+                if (data.success) {
+                    serverStatus = data.server.status;
+                    updateActionButtons();
+                }
+            });
+
+            // 获取运行时信息
+            $.get(`/filemanager/appserver/runtime/${serverId}`, function(data) {
+                if (data.success && data.runtimeInfo) {
+                    updateRuntimeInfo(data.runtimeInfo);
+                }
+            });
+        }
+
+        function updateRuntimeInfo(info) {
+            $('#cpuUsage').text(info.cpuUsagePercent || '-');
+            $('#memoryUsage').text(info.formattedMemoryUsage || '-');
+            $('#uptime').text(info.formattedUptime || '-');
+            $('#pidValue').text(info.pid || '未运行');
+
+            // 更新健康状态
+            const healthDiv = $('#healthStatus');
+            if (info.healthCheckPassed === true) {
+                healthDiv.removeClass('unknown failed').addClass('passed');
+                healthDiv.html(`
+                    <i class="fas fa-check-circle health-icon"></i>
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 4px;">健康检查通过</div>
+                        <div style="font-size: 13px; color: #52c41a;">${info.healthCheckMessage || '服务运行正常'}</div>
+                    </div>
+                `);
+            } else if (info.healthCheckPassed === false) {
+                healthDiv.removeClass('unknown passed').addClass('failed');
+                healthDiv.html(`
+                    <i class="fas fa-times-circle health-icon"></i>
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 4px;">健康检查失败</div>
+                        <div style="font-size: 13px; color: #f5222d;">${info.healthCheckMessage || '服务异常'}</div>
+                    </div>
+                `);
+            }
+        }
+
+        function performHealthCheck() {
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<div class="loading-spinner"></div> 检查中...';
+            btn.disabled = true;
+
+            $.post(`/filemanager/appserver/health-check/${serverId}`, function(data) {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+
+                if (data.success) {
+                    updateRuntimeInfo(data.runtimeInfo);
+                    showMessage(data.passed ? '健康检查通过' : '健康检查未通过', data.passed ? 'success' : 'warning');
+                } else {
+                    showMessage('健康检查执行失败', 'error');
+                }
+            }).fail(function() {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                showMessage('健康检查执行失败', 'error');
+            });
+        }
+
+        function startServer() {
+            if (!confirm('确定要启动该服务器吗？')) return;
+
+            const btn = event.target.closest('button');
+            btn.innerHTML = '<div class="loading-spinner"></div> 启动中...';
+            btn.disabled = true;
+
+            $.post(`/filemanager/appserver/start/${serverId}`, function(data) {
+                if (data.success) {
+                    showMessage('服务器启动成功', 'success');
+                } else {
+                    showMessage(data.message || '服务器启动失败', 'error');
+                }
+                setTimeout(refreshData, 2000);
+            });
+        }
+
+        function stopServer() {
+            if (!confirm('确定要停止该服务器吗？')) return;
+
+            const btn = event.target.closest('button');
+            btn.innerHTML = '<div class="loading-spinner"></div> 停止中...';
+            btn.disabled = true;
+
+            $.post(`/filemanager/appserver/stop/${serverId}`, function(data) {
+                if (data.success) {
+                    showMessage('服务器停止成功', 'success');
+                } else {
+                    showMessage(data.message || '服务器停止失败', 'error');
+                }
+                setTimeout(refreshData, 2000);
+            });
+        }
+
+        function restartServer() {
+            if (!confirm('确定要重启该服务器吗？')) return;
+
+            const btn = event.target.closest('button');
+            btn.innerHTML = '<div class="loading-spinner"></div> 重启中...';
+            btn.disabled = true;
+
+            $.post(`/filemanager/appserver/restart/${serverId}`, function(data) {
+                if (data.success) {
+                    showMessage('服务器重启成功', 'success');
+                } else {
+                    showMessage(data.message || '服务器重启失败', 'error');
+                }
+                setTimeout(refreshData, 3000);
+            });
+        }
+
+        function showMessage(message, type) {
+            const alertClass = type === 'success' ? 'alert-success' : 
+                              type === 'warning' ? 'alert-warning' : 'alert-danger';
+            const html = `
+                <div class="alert ${alertClass} alert-dismissible fade show position-fixed" 
+                     style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            $('body').append(html);
+            setTimeout(function() {
+                $('.alert').alert('close');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

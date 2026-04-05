@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>远程文件管理 - <span th:text="${serverId}"></span></title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 0;
+            font-size: 13px;
+        }
+        .file-manager-page {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .file-header {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+            color: white;
+            padding: 8px 15px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .file-header h4 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .file-header .server-info {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        .file-toolbar {
+            background: #fff;
+            padding: 6px 15px;
+            border-bottom: 1px solid #e8e8e8;
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .file-toolbar .btn {
+            padding: 4px 10px;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+        .file-toolbar .path-input-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: auto;
+        }
+        .file-toolbar .path-input {
+            padding: 4px 8px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 12px;
+            width: 250px;
+        }
+        .file-toolbar .path-input:focus {
+            outline: none;
+            border-color: #1890ff;
+        }
+        .file-toolbar .btn-go {
+            padding: 4px 10px;
+            background: #1890ff;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .file-breadcrumb {
+            background: #fafafa;
+            padding: 5px 15px;
+            border-bottom: 1px solid #e8e8e8;
+            font-size: 12px;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .file-breadcrumb .path-segment {
+            padding: 2px 6px;
+            background: #e8e8e8;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .file-breadcrumb .path-segment:hover {
+            background: #1890ff;
+            color: #fff;
+        }
+        .file-breadcrumb .separator { color: #999; }
+        .file-content { flex: 1; overflow: auto; padding: 0; }
+        .file-list { background: #fff; }
+        .file-list-header {
+            display: grid;
+            grid-template-columns: 30px 1fr 80px 100px 60px 130px;
+            padding: 6px 15px;
+            background: #fafafa;
+            border-bottom: 1px solid #e8e8e8;
+            font-weight: 600;
+            font-size: 12px;
+            color: #666;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .file-item {
+            display: grid;
+            grid-template-columns: 30px 1fr 80px 100px 60px 130px;
+            padding: 5px 15px;
+            border-bottom: 1px solid #f0f0f0;
+            align-items: center;
+            font-size: 12px;
+            transition: background 0.15s;
+        }
+        .file-item:hover { background: #f8fbff; }
+        .file-item .file-icon { font-size: 16px; text-align: center; }
+        .file-item .file-name {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            overflow: hidden;
+        }
+        .file-item .file-name span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .file-item .file-name.folder { cursor: pointer; color: #1890ff; }
+        .file-item .file-size, .file-item .file-perm, .file-item .file-date { color: #888; font-size: 11px; }
+        .file-item .file-actions {
+            display: flex;
+            gap: 3px;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+        .file-item:hover .file-actions { opacity: 1; }
+        .file-item .file-actions .btn {
+            padding: 2px 6px;
+            font-size: 10px;
+            border-radius: 3px;
+        }
+        .file-loading, .file-empty {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .file-loading i { font-size: 24px; animation: spin 1s linear infinite; }
+        .file-empty i { font-size: 36px; margin-bottom: 10px; }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .text-warning { color: #faad14; }
+        .text-info { color: #1890ff; }
+        .text-success { color: #52c41a; }
+        .text-danger { color: #f5222d; }
+        .text-primary { color: #1890ff; }
+        .text-secondary { color: #8c8c8c; }
+        .text-muted { color: #adb5bd; }
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-box {
+            background: #fff;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 450px;
+            max-height: 80vh;
+            overflow: hidden;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+        .modal-box-header {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+            color: #fff;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-box-header h5 { margin: 0; font-size: 14px; color: #fff; }
+        .modal-box-close {
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.8);
+            font-size: 20px;
+            cursor: pointer;
+        }
+        .modal-box-close:hover { color: #fff; }
+        .modal-box-body { padding: 15px; max-height: 60vh; overflow-y: auto; }
+        .modal-box-footer {
+            padding: 10px 15px;
+            background: #fafafa;
+            border-top: 1px solid #e8e8e8;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-weight: 500; margin-bottom: 4px; font-size: 12px; }
+        .form-group input[type="text"],
+        .form-group input[type="password"],
+        .form-group textarea {
+            width: 100%;
+            padding: 6px 10px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .form-group textarea { min-height: 200px; font-family: 'Consolas', monospace; resize: vertical; }
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #1890ff;
+            box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.15);
+        }
+        .btn-primary-custom {
+            background: #1890ff;
+            color: #fff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .btn-primary-custom:hover { background: #096dd9; }
+        .btn-secondary-custom {
+            background: #fff;
+            color: #666;
+            border: 1px solid #d9d9d9;
+            padding: 6px 14px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .btn-secondary-custom:hover { background: #f5f5f5; }
+        .btn-sm { padding: 2px 6px; font-size: 10px; }
+        .btn-outline-primary { color: #1890ff; border: 1px solid #1890ff; background: transparent; }
+        .btn-outline-primary:hover { background: #1890ff; color: #fff; }
+        .btn-outline-success { color: #52c41a; border: 1px solid #52c41a; background: transparent; }
+        .btn-outline-success:hover { background: #52c41a; color: #fff; }
+        .btn-outline-danger { color: #f5222d; border: 1px solid #f5222d; background: transparent; }
+        .btn-outline-danger:hover { background: #f5222d; color: #fff; }
+        .connection-form {
+            max-width: 380px;
+            margin: 60px auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .connection-form h4 { text-align: center; margin-bottom: 20px; color: #333; font-size: 15px; }
+        .connection-form .server-selector {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: #f8fbff;
+            border-radius: 6px;
+            border: 1px solid #d9d9d9;
+        }
+        .connection-form .server-selector select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .quick-paths {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 8px;
+        }
+        .quick-paths .quick-path {
+            padding: 3px 8px;
+            background: #e8e8e8;
+            border-radius: 3px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .quick-paths .quick-path:hover { background: #1890ff; color: #fff; }
+    </style>
+</head>
+<body>
+<div id="connectionPage" class="connection-form">
+    <h4><i class="fas fa-folder-open"></i> 远程文件管理</h4>
+    <input type="hidden" id="serverId" th:value="${serverId}">
+    <div class="server-selector">
+        <label style="font-size: 12px; color: #666; margin-bottom: 5px; display: block;">选择服务器（自动填充）</label>
+        <select id="serverSelect" onchange="loadSelectedServer()">
+            <option value="">-- 请选择服务器 --</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label>主机地址</label>
+        <input type="text" id="connHost" placeholder="如: 192.168.1.100">
+    </div>
+    <div class="form-group">
+        <label>SSH端口</label>
+        <input type="number" id="connPort" value="22">
+    </div>
+    <div class="form-group">
+        <label>用户名</label>
+        <input type="text" id="connUsername" placeholder="如: root">
+    </div>
+    <div class="form-group">
+        <label>密码</label>
+        <input type="password" id="connPassword" placeholder="请输入密码">
+    </div>
+    <div class="form-group">
+        <label>初始路径</label>
+        <input type="text" id="connPath" value="/" placeholder="如: /home">
+        <div class="quick-paths">
+            <span class="quick-path" onclick="setPath('/')">/</span>
+            <span class="quick-path" onclick="setPath('/root')">/root</span>
+            <span class="quick-path" onclick="setPath('/home')">/home</span>
+            <span class="quick-path" onclick="setPath('/var/www')">/var/www</span>
+            <span class="quick-path" onclick="setPath('/data')">/data</span>
+            <span class="quick-path" onclick="setPath('/etc')">/etc</span>
+            <span class="quick-path" onclick="setPath('/tmp')">/tmp</span>
+            <span class="quick-path" onclick="setPath('/opt')">/opt</span>
+        </div>
+    </div>
+    <button class="btn btn-primary-custom" style="width: 100%;" onclick="connectServer()">
+        <i class="fas fa-plug"></i> 连接
+    </button>
+</div>
+
+<div id="fileManagerPage" class="file-manager-page" style="display: none;">
+    <div class="file-header">
+        <div>
+            <h4><i class="fas fa-folder-open"></i> 远程文件管理</h4>
+            <div class="server-info">
+                <span id="currentHost"></span>:<span id="currentPort"></span> | <span id="currentUsername"></span>
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+            <button class="btn btn-sm" style="background: rgba(255,255,255,0.2); color: #fff;" onclick="showReconnect()">
+                <i class="fas fa-exchange-alt"></i> 切换
+            </button>
+            <button class="btn btn-sm" style="background: rgba(255,255,255,0.2); color: #fff;" onclick="disconnectServer()">
+                <i class="fas fa-power-off"></i> 断开
+            </button>
+        </div>
+    </div>
+
+    <div class="file-toolbar">
+        <button class="btn btn-outline-primary btn-sm" onclick="navigateUp()">
+            <i class="fas fa-arrow-up"></i> 上级
+        </button>
+        <button class="btn btn-outline-primary btn-sm" onclick="refreshList()">
+            <i class="fas fa-sync-alt"></i> 刷新
+        </button>
+        <button class="btn btn-outline-primary btn-sm" onclick="showCreateFileModal()">
+            <i class="fas fa-file-alt"></i> 新建文件
+        </button>
+        <button class="btn btn-outline-primary btn-sm" onclick="showCreateDirModal()">
+            <i class="fas fa-folder-plus"></i> 新建目录
+        </button>
+        <button class="btn btn-outline-success btn-sm" onclick="showUploadModal()">
+            <i class="fas fa-upload"></i> 上传
+        </button>
+        <div class="path-input-group">
+            <input type="text" class="path-input" id="pathInput" value="/" placeholder="输入路径后回车" onkeypress="if(event.key==='Enter')navigateToPath()">
+            <button class="btn-go" onclick="navigateToPath()">跳转</button>
+        </div>
+    </div>
+
+    <div class="file-breadcrumb" id="breadcrumb">
+        <span class="path-segment" onclick="navigateToRoot()">/</span>
+    </div>
+
+    <div class="file-content">
+        <div id="fileLoading" class="file-loading">
+            <i class="fas fa-spinner"></i>
+            <p style="margin-top: 10px;">加载中...</p>
+        </div>
+        <div id="fileEmpty" class="file-empty" style="display: none;">
+            <i class="fas fa-folder-open"></i>
+            <p>目录为空</p>
+        </div>
+        <div id="fileListContainer" class="file-list" style="display: none;">
+            <div class="file-list-header">
+                <span></span>
+                <span>名称</span>
+                <span>大小</span>
+                <span>权限</span>
+                <span>类型</span>
+                <span>修改时间</span>
+            </div>
+            <div id="fileListItems"></div>
+        </div>
+        <div id="fileError" class="file-empty text-danger" style="display: none;">
+            <i class="fas fa-exclamation-triangle"></i>
+            <p id="errorMessage">加载失败</p>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="createFileModal">
+    <div class="modal-box">
+        <div class="modal-box-header">
+            <h5><i class="fas fa-file-alt"></i> 新建文件</h5>
+            <button class="modal-box-close" onclick="closeModal('createFileModal')">&times;</button>
+        </div>
+        <div class="modal-box-body">
+            <div class="form-group">
+                <label>文件名</label>
+                <input type="text" id="newFileName" placeholder="输入文件名">
+            </div>
+            <div class="form-group">
+                <label>文件内容（可选）</label>
+                <textarea id="newFileContent" placeholder="输入文件内容"></textarea>
+            </div>
+        </div>
+        <div class="modal-box-footer">
+            <button class="btn-secondary-custom" onclick="closeModal('createFileModal')">取消</button>
+            <button class="btn-primary-custom" onclick="createFile()">创建</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="createDirModal">
+    <div class="modal-box">
+        <div class="modal-box-header">
+            <h5><i class="fas fa-folder-plus"></i> 新建目录</h5>
+            <button class="modal-box-close" onclick="closeModal('createDirModal')">&times;</button>
+        </div>
+        <div class="modal-box-body">
+            <div class="form-group">
+                <label>目录名</label>
+                <input type="text" id="newDirName" placeholder="输入目录名">
+            </div>
+        </div>
+        <div class="modal-box-footer">
+            <button class="btn-secondary-custom" onclick="closeModal('createDirModal')">取消</button>
+            <button class="btn-primary-custom" onclick="createDirectory()">创建</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="editFileModal">
+    <div class="modal-box">
+        <div class="modal-box-header">
+            <h5><i class="fas fa-edit"></i> 编辑: <span id="editFileName"></span></h5>
+            <button class="modal-box-close" onclick="closeModal('editFileModal')">&times;</button>
+        </div>
+        <div class="modal-box-body">
+            <input type="hidden" id="editFilePath">
+            <div class="form-group">
+                <textarea id="editFileContent" style="min-height: 280px;"></textarea>
+            </div>
+        </div>
+        <div class="modal-box-footer">
+            <button class="btn-secondary-custom" onclick="closeModal('editFileModal')">取消</button>
+            <button class="btn-primary-custom" onclick="saveFile()">保存</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal-overlay" id="uploadModal">
+    <div class="modal-box">
+        <div class="modal-box-header">
+            <h5><i class="fas fa-upload"></i> 上传文件</h5>
+            <button class="modal-box-close" onclick="closeModal('uploadModal')">&times;</button>
+        </div>
+        <div class="modal-box-body">
+            <div class="form-group">
+                <label>目标路径: <span id="uploadTargetPath"></span></label>
+            </div>
+            <div class="form-group">
+                <label>选择文件</label>
+                <input type="file" id="uploadFileInput">
+            </div>
+        </div>
+        <div class="modal-box-footer">
+            <button class="btn-secondary-custom" onclick="closeModal('uploadModal')">取消</button>
+            <button class="btn-primary-custom" onclick="uploadFile()">上传</button>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+<script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+<script>
+const serverId = [[${serverId}]];
+
+let currentHost = '';
+let currentPort = 22;
+let currentUsername = '';
+let currentPassword = '';
+let currentPath = '/';
+let serverList = [];
+
+function loadServerList() {
+    fetch('/filemanager/server/api/all')
+        .then(response => response.json())
+        .then(data => {
+            serverList = data;
+            const select = document.getElementById('serverSelect');
+            select.innerHTML = '<option value="">-- 请选择服务器 --</option>';
+            data.forEach(server => {
+                const opt = document.createElement('option');
+                opt.value = server.id;
+                opt.textContent = server.name + ' (' + server.ipAddress + ')';
+                select.appendChild(opt);
+            });
+            if (serverId) {
+                select.value = serverId;
+                loadSelectedServer();
+            }
+        })
+        .catch(err => console.log('Failed to load server list:', err));
+}
+
+function loadSelectedServer() {
+    const select = document.getElementById('serverSelect');
+    const server = serverList.find(s => s.id == select.value);
+    if (server) {
+        document.getElementById('connHost').value = server.ipAddress || '';
+        document.getElementById('connPort').value = server.port || 22;
+        document.getElementById('connUsername').value = server.username || '';
+        document.getElementById('connPassword').value = server.password || '';
+    }
+}
+
+function setPath(path) {
+    document.getElementById('connPath').value = path;
+}
+
+function connectServer() {
+    currentHost = document.getElementById('connHost').value.trim();
+    currentPort = parseInt(document.getElementById('connPort').value) || 22;
+    currentUsername = document.getElementById('connUsername').value.trim();
+    currentPassword = document.getElementById('connPassword').value;
+    const initPath = document.getElementById('connPath').value.trim() || '/';
+
+    if (!currentHost || !currentUsername || !currentPassword) {
+        alert('请填写完整的连接信息（主机、用户名、密码不能为空）');
+        return;
+    }
+
+    currentPath = initPath;
+
+    document.getElementById('currentHost').textContent = currentHost;
+    document.getElementById('currentPort').textContent = currentPort;
+    document.getElementById('currentUsername').textContent = currentUsername;
+
+    const loadingDiv = document.getElementById('fileLoading');
+    loadingDiv.innerHTML = '<i class="fas fa-spinner"></i><p style="margin-top: 10px;">正在连接 ' + currentHost + '...</p>';
+    loadingDiv.style.display = 'block';
+    document.getElementById('fileListContainer').style.display = 'none';
+    document.getElementById('fileEmpty').style.display = 'none';
+    document.getElementById('fileError').style.display = 'none';
+
+    fetch('/filemanager/server/remote-file/list?' + new URLSearchParams({
+        serverId: serverId,
+        host: currentHost,
+        port: currentPort,
+        username: currentUsername,
+        password: currentPassword,
+        path: currentPath
+    }))
+    .then(response => response.json())
+    .then(result => {
+        if (result.success) {
+            document.getElementById('connectionPage').style.display = 'none';
+            document.getElementById('fileManagerPage').style.display = 'flex';
+
+            const files = result.files;
+            if (files.length === 0) {
+                document.getElementById('fileEmpty').style.display = 'block';
+                document.getElementById('fileListContainer').style.display = 'none';
+            } else {
+                renderFileList(files);
+                document.getElementById('fileListContainer').style.display = 'block';
+            }
+            document.getElementById('fileLoading').style.display = 'none';
+        } else {
+            document.getElementById('connectionPage').style.display = 'block';
+            document.getElementById('fileManagerPage').style.display = 'none';
+            document.getElementById('fileLoading').style.display = 'none';
+            let errorMsg = result.message || '未知错误';
+            alert('连接失败：' + errorMsg + '\n\n请检查：\n1. 主机地址是否正确\n2. 端口是否正确（默认22）\n3. 用户名和密码是否正确\n4. 网络是否可到达');
+        }
+    })
+    .catch(error => {
+        document.getElementById('connectionPage').style.display = 'block';
+        document.getElementById('fileManagerPage').style.display = 'none';
+        document.getElementById('fileLoading').style.display = 'none';
+        alert('连接失败：' + error.message + '\n\n请检查：\n1. 主机地址是否正确\n2. 端口是否正确（默认22）\n3. 用户名和密码是否正确\n4. 网络是否可到达');
+    });
+}
+
+function disconnectServer() {
+    currentHost = '';
+    currentPort = 22;
+    currentUsername = '';
+    currentPassword = '';
+    currentPath = '/';
+
+    document.getElementById('connectionPage').style.display = 'block';
+    document.getElementById('fileManagerPage').style.display = 'none';
+}
+
+function showReconnect() {
+    disconnectServer();
+}
+
+function navigateToRoot() {
+    loadFileList('/');
+}
+
+function navigateUp() {
+    if (currentPath === '/') return;
+    const parts = currentPath.split('/').filter(p => p);
+    parts.pop();
+    const newPath = '/' + parts.join('/');
+    loadFileList(newPath || '/');
+}
+
+function navigateTo(path) {
+    loadFileList(path);
+}
+
+function navigateToPath() {
+    const input = document.getElementById('pathInput');
+    const path = input.value.trim() || '/';
+    loadFileList(path.startsWith('/') ? path : '/' + path);
+}
+
+function loadFileList(path) {
+    currentPath = path;
+    document.getElementById('pathInput').value = path;
+    updateBreadcrumb(path);
+
+    document.getElementById('fileLoading').style.display = 'block';
+    document.getElementById('fileListContainer').style.display = 'none';
+    document.getElementById('fileEmpty').style.display = 'none';
+    document.getElementById('fileError').style.display = 'none';
+
+    fetch('/filemanager/server/remote-file/list?' + new URLSearchParams({
+        serverId: serverId,
+        host: currentHost,
+        port: currentPort,
+        username: currentUsername,
+        password: currentPassword,
+        path: path
+    }))
+    .then(response => response.json())
+    .then(files => {
+        document.getElementById('fileLoading').style.display = 'none';
+
+        if (files.length === 0) {
+            document.getElementById('fileEmpty').style.display = 'block';
+            document.getElementById('fileListContainer').style.display = 'none';
+        } else {
+            renderFileList(files);
+            document.getElementById('fileListContainer').style.display = 'block';
+        }
+    })
+    .catch(error => {
+        document.getElementById('fileLoading').style.display = 'none';
+        document.getElementById('fileError').style.display = 'block';
+        document.getElementById('errorMessage').textContent = '加载失败: ' + error.message;
+    });
+}
+
+function refreshList() {
+    loadFileList(currentPath);
+}
+
+function renderFileList(files) {
+    const container = document.getElementById('fileListItems');
+    container.innerHTML = '';
+
+    files.sort((a, b) => {
+        if (a.directory && !b.directory) return -1;
+        if (!a.directory && b.directory) return 1;
+        return a.name.localeCompare(b.name);
+    });
+
+    files.forEach(file => {
+        const item = document.createElement('div');
+        item.className = 'file-item';
+
+        const iconClass = file.iconClass || (file.directory ? 'fa-folder text-warning' : 'fa-file text-secondary');
+        const typeLabel = file.directory ? '目录' : '文件';
+
+        item.innerHTML = `
+            <span class="file-icon"><i class="fas ${iconClass}"></i></span>
+            <div class="file-name ${file.directory ? 'folder' : ''}" ${file.directory ? `onclick="navigateTo('${file.path}')"` : ''}>
+                <span>${escapeHtml(file.name)}</span>
+            </div>
+            <span class="file-size">${file.formattedSize}</span>
+            <span class="file-perm">${file.permissions || '-'}</span>
+            <span class="file-date">${typeLabel}</span>
+            <span class="file-date">${file.lastModified || '-'}</span>
+            <div class="file-actions">
+                ${!file.directory ? `<button class="btn btn-outline-primary btn-sm" onclick="viewFile('${escapeHtml(file.path)}', '${escapeHtml(file.name)}')"><i class="fas fa-eye"></i></button>` : ''}
+                ${!file.directory ? `<button class="btn btn-outline-primary btn-sm" onclick="editFile('${escapeHtml(file.path)}', '${escapeHtml(file.name)}')"><i class="fas fa-edit"></i></button>` : ''}
+                <button class="btn btn-outline-success btn-sm" onclick="downloadFile('${escapeHtml(file.path)}', '${escapeHtml(file.name)}')"><i class="fas fa-download"></i></button>
+                <button class="btn btn-outline-danger btn-sm" onclick="deleteFile('${escapeHtml(file.path)}', '${escapeHtml(file.name)}', ${file.directory})"><i class="fas fa-trash"></i></button>
+            </div>
+        `;
+        container.appendChild(item);
+    });
+}
+
+function updateBreadcrumb(path) {
+    const breadcrumb = document.getElementById('breadcrumb');
+    breadcrumb.innerHTML = '';
+
+    const segments = path.split('/').filter(s => s);
+    let fullPath = '';
+
+    const rootSpan = document.createElement('span');
+    rootSpan.className = 'path-segment';
+    rootSpan.textContent = '/';
+    rootSpan.onclick = () => navigateTo('/');
+    breadcrumb.appendChild(rootSpan);
+
+    segments.forEach(seg => {
+        fullPath += '/' + seg;
+
+        const sep = document.createElement('span');
+        sep.className = 'separator';
+        sep.textContent = '>';
+        breadcrumb.appendChild(sep);
+
+        const span = document.createElement('span');
+        span.className = 'path-segment';
+        span.textContent = seg;
+        span.onclick = () => navigateTo(fullPath);
+        breadcrumb.appendChild(span);
+    });
+}
+
+function showCreateFileModal() {
+    document.getElementById('newFileName').value = '';
+    document.getElementById('newFileContent').value = '';
+    document.getElementById('createFileModal').style.display = 'flex';
+}
+
+function showCreateDirModal() {
+    document.getElementById('newDirName').value = '';
+    document.getElementById('createDirModal').style.display = 'flex';
+}
+
+function showUploadModal() {
+    document.getElementById('uploadTargetPath').textContent = currentPath;
+    document.getElementById('uploadFileInput').value = '';
+    document.getElementById('uploadModal').style.display = 'flex';
+}
+
+function closeModal(modalId) {
+    document.getElementById(modalId).style.display = 'none';
+}
+
+function createFile() {
+    const name = document.getElementById('newFileName').value.trim();
+    const content = document.getElementById('newFileContent').value;
+
+    if (!name) {
+        alert('请输入文件名');
+        return;
+    }
+
+    fetch('/filemanager/server/remote-file/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+            serverId: serverId,
+            host: currentHost,
+            port: currentPort,
+            username: currentUsername,
+            password: currentPassword,
+            path: currentPath,
+            name: name,
+            content: content || ''
+        })
+    })
+    .then(response => response.text())
+    .then(result => {
+        if (result.startsWith('success')) {
+            closeModal('createFileModal');
+            refreshList();
+        } else {
+            alert('创建失败: ' + result);
+        }
+    })
+    .catch(error => {
+        alert('创建失败: ' + error.message);
+    });
+}
+
+function createDirectory() {
+    const name = document.getElementById('newDirName').value.trim();
+
+    if (!name) {
+        alert('请输入目录名');
+        return;
+    }
+
+    fetch('/filemanager/server/remote-file/mkdir', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+            serverId: serverId,
+            host: currentHost,
+            port: currentPort,
+            username: currentUsername,
+            password: currentPassword,
+            path: currentPath,
+            name: name
+        })
+    })
+    .then(response => response.text())
+    .then(result => {
+        if (result.startsWith('success')) {
+            closeModal('createDirModal');
+            refreshList();
+        } else {
+            alert('创建失败: ' + result);
+        }
+    })
+    .catch(error => {
+        alert('创建失败: ' + error.message);
+    });
+}
+
+function viewFile(path, name) {
+    fetch('/filemanager/server/remote-file/read?' + new URLSearchParams({
+        serverId: serverId,
+        host: currentHost,
+        port: currentPort,
+        username: currentUsername,
+        password: currentPassword,
+        path: path
+    }))
+    .then(response => response.text())
+    .then(content => {
+        document.getElementById('editFileName').textContent = name;
+        document.getElementById('editFilePath').value = path;
+        document.getElementById('editFileContent').value = content;
+        document.getElementById('editFileModal').style.display = 'flex';
+    })
+    .catch(error => {
+        alert('读取失败: ' + error.message);
+    });
+}
+
+function editFile(path, name) {
+    viewFile(path, name);
+}
+
+function saveFile() {
+    const path = document.getElementById('editFilePath').value;
+    const content = document.getElementById('editFileContent').value;
+
+    fetch('/filemanager/server/remote-file/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+            serverId: serverId,
+            host: currentHost,
+            port: currentPort,
+            username: currentUsername,
+            password: currentPassword,
+            path: path,
+            content: content
+        })
+    })
+    .then(response => response.text())
+    .then(result => {
+        if (result.startsWith('success')) {
+            closeModal('editFileModal');
+            refreshList();
+        } else {
+            alert('保存失败: ' + result);
+        }
+    })
+    .catch(error => {
+        alert('保存失败: ' + error.message);
+    });
+}
+
+function downloadFile(path, name) {
+    const url = '/filemanager/server/remote-file/download?' + new URLSearchParams({
+        serverId: serverId,
+        host: currentHost,
+        port: currentPort,
+        username: currentUsername,
+        password: currentPassword,
+        path: path,
+        name: name
+    });
+    window.open(url, '_blank');
+}
+
+function uploadFile() {
+    const fileInput = document.getElementById('uploadFileInput');
+    const file = fileInput.files[0];
+
+    if (!file) {
+        alert('请选择文件');
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append('serverId', serverId);
+    formData.append('host', currentHost);
+    formData.append('port', currentPort);
+    formData.append('username', currentUsername);
+    formData.append('password', currentPassword);
+    formData.append('path', currentPath);
+    formData.append('file', file);
+
+    fetch('/filemanager/server/remote-file/upload', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.text())
+    .then(result => {
+        if (result.startsWith('success')) {
+            closeModal('uploadModal');
+            refreshList();
+        } else {
+            alert('上传失败: ' + result);
+        }
+    })
+    .catch(error => {
+        alert('上传失败: ' + error.message);
+    });
+}
+
+function deleteFile(path, name, isDir) {
+    const type = isDir ? '目录' : '文件';
+    if (!confirm(`确定要删除${type} "${name}" 吗？此操作无法撤销。`)) {
+        return;
+    }
+
+    fetch('/filemanager/server/remote-file/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+            serverId: serverId,
+            host: currentHost,
+            port: currentPort,
+            username: currentUsername,
+            password: currentPassword,
+            path: path
+        })
+    })
+    .then(response => response.text())
+    .then(result => {
+        if (result.startsWith('success')) {
+            refreshList();
+        } else {
+            alert('删除失败: ' + result);
+        }
+    })
+    .catch(error => {
+        alert('删除失败: ' + error.message);
+    });
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay').forEach(m => {
+            m.style.display = 'none';
+        });
+    }
+});
+
+document.querySelectorAll('.modal-overlay').forEach(modal => {
+    modal.addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.style.display = 'none';
+        }
+    });
+});
+
+window.onload = function() {
+    loadServerList();
+};
+</script>
+</body>
+</html>

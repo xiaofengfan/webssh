@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>远程终端 - <span th:text="${server.serverName}">服务器</span></title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* 上传/下载模态框 - 独立层级 */
+        .upload-modal-wrapper,
+        .download-modal-wrapper {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 100000;
+        }
+
+        .upload-modal-backdrop,
+        .download-modal-backdrop {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+        }
+
+        .upload-modal-container,
+        .download-modal-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 480px;
+        }
+
+        .upload-modal-content,
+        .download-modal-content {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+        }
+
+        .upload-modal-header,
+        .download-modal-header {
+            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+            color: #fff;
+            padding: 18px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .upload-modal-title,
+        .download-modal-title {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .upload-modal-title i,
+        .download-modal-title i {
+            margin-right: 8px;
+        }
+
+        .upload-modal-close,
+        .download-modal-close {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+            transition: color 0.2s;
+        }
+
+        .upload-modal-close:hover,
+        .download-modal-close:hover {
+            color: #fff;
+        }
+
+        .upload-modal-body,
+        .download-modal-body {
+            padding: 25px;
+        }
+
+        .upload-modal-form-group,
+        .download-modal-form-group {
+            margin-bottom: 20px;
+        }
+
+        .upload-modal-form-group label,
+        .download-modal-form-group label {
+            display: block;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .upload-modal-form-group input[type="text"],
+        .download-modal-form-group input[type="text"] {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .upload-modal-form-group input[type="text"]:focus,
+        .download-modal-form-group input[type="text"]:focus {
+            outline: none;
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+        }
+
+        .upload-modal-file-upload {
+            border: 2px dashed #adb5bd;
+            border-radius: 8px;
+            padding: 35px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #fafafa;
+        }
+
+        .upload-modal-file-upload:hover {
+            border-color: #0d6efd;
+            background: #f0f7ff;
+        }
+
+        .upload-modal-file-upload input[type="file"] {
+            display: none;
+        }
+
+        .upload-modal-icon {
+            font-size: 42px;
+            color: #adb5bd;
+            margin-bottom: 12px;
+        }
+
+        .upload-modal-text {
+            color: #6c757d;
+            font-size: 14px;
+        }
+
+        .upload-modal-filename {
+            margin-top: 12px;
+            padding: 8px 14px;
+            background: #e9ecef;
+            border-radius: 5px;
+            color: #495057;
+            font-size: 13px;
+            display: inline-block;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .upload-modal-footer,
+        .download-modal-footer {
+            padding: 15px 25px;
+            background: #f8f9fa;
+            border-top: 1px solid #e9ecef;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+
+        .upload-modal-btn-cancel,
+        .download-modal-btn-cancel {
+            padding: 9px 20px;
+            background: #fff;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            color: #6c757d;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .upload-modal-btn-cancel:hover,
+        .download-modal-btn-cancel:hover {
+            background: #f8f9fa;
+            border-color: #adb5bd;
+            color: #495057;
+        }
+
+        .upload-modal-btn-upload,
+        .download-modal-btn-download {
+            padding: 9px 24px;
+            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+            border: none;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .upload-modal-btn-upload:hover,
+        .download-modal-btn-download:hover {
+            background: linear-gradient(135deg, #0a58ca 0%, #084298 100%);
+        }
+
+        .modal {
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .terminal-page {
+            padding: 10px;
+            width: 100vw;
+            height: 100vh;
+            max-width: 100%;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            background-color: #f8f9fa;
+        }
+
+        .terminal-header {
+            background: #fff;
+            padding: 6px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .terminal-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .terminal-title h4 {
+            margin: 0;
+            color: #333;
+            font-size: 12px;
+        }
+
+        .server-info {
+            display: flex;
+            gap: 15px;
+            color: #666;
+            font-size: 12px;
+        }
+
+        .server-info span {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #808080;
+        }
+
+        .status-indicator.connected {
+            background-color: #4caf50;
+        }
+
+        .status-indicator.disconnected {
+            background-color: #f44336;
+        }
+
+        .status-indicator.connecting {
+            background-color: #ff9800;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .terminal-card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .terminal-container {
+            background-color: #1e1e1e;
+            color: #d4d4d4;
+            flex: 1;
+            overflow-y: auto;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        .terminal-output {
+            margin-bottom: 5px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            text-align: left;
+        }
+
+        .terminal-prompt-line {
+            display: flex;
+            align-items: center;
+            padding: 5px 0;
+        }
+
+        .prompt-user {
+            color: #98c379;
+            font-weight: bold;
+        }
+
+        .prompt-host {
+            color: #61afef;
+            font-weight: bold;
+        }
+
+        .prompt-path {
+            color: #e5c07b;
+            font-weight: bold;
+        }
+
+        .prompt-symbol {
+            color: #f8f9fa;
+            margin: 0 5px;
+        }
+
+        .terminal-input-line {
+            display: flex;
+            align-items: center;
+            background-color: #2d2d2d;
+            padding: 8px 15px;
+            border-top: 1px solid #3e3e3e;
+            flex-shrink: 0;
+        }
+
+        .terminal-input {
+            background-color: transparent;
+            border: none;
+            color: #f8f9fa;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 14px;
+            outline: none;
+            flex-grow: 1;
+        }
+
+        .terminal-error {
+            color: #e06c75;
+        }
+
+        .terminal-success {
+            color: #98c379;
+        }
+
+        .terminal-warning {
+            color: #e5c07b;
+        }
+
+        .terminal-info {
+            color: #61afef;
+        }
+
+        .terminal-system {
+            color: #ff9800;
+        }
+
+        .quick-commands {
+            background: #fff;
+            padding: 6px 10px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .quick-commands-label {
+            color: #666;
+            font-size: 13px;
+            margin-right: 5px;
+        }
+
+        .quick-cmd {
+            padding: 4px 10px;
+            background: #e9ecef;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            color: #495057;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-cmd:hover {
+            background: #0d6efd;
+            color: #fff;
+            border-color: #0d6efd;
+        }
+
+        .connection-form-container {
+            padding: 30px;
+            max-width: 400px;
+            margin: 50px auto;
+        }
+
+        .connection-form {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .connection-form h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .connection-form .form-group {
+            margin-bottom: 15px;
+        }
+
+        .connection-form label {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .connection-form input {
+            width: 100%;
+            padding: 10px;
+            background: #fff;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .connection-form input:focus {
+            outline: none;
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+        }
+
+        .btn-connect {
+            width: 100%;
+            padding: 12px;
+            background: #0d6efd;
+            border: none;
+            border-radius: 4px;
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn-connect:hover {
+            background: #0b5ed7;
+        }
+
+        .btn-connect:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .btn-disconnect {
+            padding: 2px 8px;
+            background: #dc3545;
+            border: none;
+            border-radius: 4px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .btn-disconnect:hover {
+            background: #c82333;
+        }
+
+        .btn-secondary-action {
+            padding: 6px 12px;
+            background: #6c757d;
+            border: none;
+            border-radius: 4px;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .btn-secondary-action:hover {
+            background: #5a6268;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .breadcrumb {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 10px 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .breadcrumb-item.active {
+            color: #6c757d;
+        }
+
+        .terminal-welcome {
+            margin-bottom: 5px;
+            line-height: 1.2;
+        }
+
+        .terminal-welcome div {
+            margin-bottom: 0;
+            padding: 0;
+        }
+    </style>
+</head>
+<body>
+<div class="terminal-page">
+    <!-- 终端头部 -->
+    <div class="terminal-header">
+        <div class="terminal-title">
+            <i class="fas fa-terminal"></i>
+            <h4>远程终端</h4>
+            <div class="server-info">
+                <span><i class="fas fa-server"></i> <span th:text="${server.serverName}">服务器</span></span>
+                <span><i class="fas fa-network-wired"></i> <span th:text="${server.ipAddress}">IP</span>:<span th:text="${server.port != null ? server.port : 22}">22</span></span>
+            </div>
+        </div>
+        <div class="connection-status">
+            <div class="status-indicator" id="statusIndicator"></div>
+            <span id="statusText" style="color: #808080; font-size: 13px;">未连接</span>
+            <button class="btn-disconnect hidden" id="disconnectBtn" onclick="disconnect()">
+                <i class="fas fa-power-off"></i> 断开
+            </button>
+        </div>
+    </div>
+
+    <!-- 连接表单 -->
+    <div class="connection-form-container" id="connectionForm">
+        <div class="connection-form">
+            <h3><i class="fas fa-plug"></i> SSH 连接</h3>
+            <div class="form-group">
+                <label>主机地址</label>
+                <input type="text" id="host" th:value="${server.ipAddress}" readonly>
+            </div>
+            <div class="form-group">
+                <label>SSH 端口</label>
+                <input type="number" id="port" th:value="${server.port != null ? server.port : 22}">
+            </div>
+            <div class="form-group">
+                <label>用户名</label>
+                <input type="text" id="username" th:value="${server.username}" placeholder="输入用户名">
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="password" placeholder="输入密码">
+            </div>
+            <button class="btn-connect" id="connectBtn" onclick="connect()">
+                <i class="fas fa-sign-in-alt"></i> 连接
+            </button>
+        </div>
+    </div>
+
+    <!-- 终端区域 -->
+    <div class="terminal-card hidden" id="terminalArea">
+        <!-- 快捷命令栏 -->
+        <div class="quick-commands">
+            <span class="quick-commands-label">快捷命令:</span>
+            <button class="quick-cmd" onclick="sendCommand('ls -la')">ls -la</button>
+            <button class="quick-cmd" onclick="sendCommand('pwd')">pwd</button>
+            <button class="quick-cmd" onclick="sendCommand('whoami')">whoami</button>
+            <button class="quick-cmd" onclick="sendCommand('top -bn1 | head -10')">系统状态</button>
+            <button class="quick-cmd" onclick="sendCommand('df -h')">磁盘使用</button>
+            <button class="quick-cmd" onclick="sendCommand('free -m')">内存使用</button>
+            <button class="quick-cmd" onclick="sendCommand('ps aux | head -10')">进程列表</button>
+            <button class="quick-cmd" onclick="sendCommand('netstat -tlnp')">网络连接</button>
+            <button class="quick-cmd" onclick="clearTerminal()">
+                <i class="fas fa-trash"></i> 清屏
+            </button>
+            <span style="border-left: 1px solid #dee2e6; height: 20px; margin: 0 5px;"></span>
+            <button class="quick-cmd" onclick="showUploadDialog()">
+                <i class="fas fa-upload"></i> 上传
+            </button>
+            <button class="quick-cmd" onclick="showDownloadDialog()">
+                <i class="fas fa-download"></i> 下载
+            </button>
+        </div>
+
+        <!-- 终端输出区域 -->
+        <div class="terminal-container" id="terminal-output">
+            <div class="terminal-output terminal-system terminal-welcome" style="text-align: left;">欢迎使用远程终端</div>
+            <div class="terminal-output terminal-system terminal-welcome" style="text-align: left;">服务器: <span th:text="${server.serverName}">服务器</span> (<span th:text="${server.ipAddress}">IP</span>)</div>
+            <div class="terminal-output terminal-warning terminal-welcome" style="text-align: left;">注意: 为保障服务器安全，以下命令被禁止执行: shutdown, reboot, halt, poweroff, rm -rf, fdisk, mkfs, dd, init</div>
+            <div class="terminal-output terminal-system" style="text-align: left;">----------------------------------------</div>
+            
+            <div class="terminal-prompt-line" id="promptLine" style="display: none; text-align: left;">
+                <span class="prompt-user" th:text="${server.username != null ? server.username : 'root'}">user</span>
+                <span class="prompt-symbol">@</span>
+                <span class="prompt-host" th:text="${server.ipAddress}">host</span>
+                <span class="prompt-symbol">:</span>
+                <span class="prompt-path" id="currentPath">~</span>
+                <span class="prompt-symbol">$</span>
+                <input type="text" class="terminal-input" id="commandInput" placeholder="输入命令后按回车执行" autocomplete="off">
+            </div>
+        </div>
+
+        <!-- 终端输入区域 -->
+        <div class="terminal-input-line" id="inputArea">
+            <span class="prompt-user" th:text="${server.username != null ? server.username : 'root'}">user</span>
+            <span class="prompt-symbol">@</span>
+            <span class="prompt-host" th:text="${server.ipAddress}">host</span>
+            <span class="prompt-symbol">:</span>
+            <span class="prompt-path" id="currentPathBottom">~</span>
+            <span class="prompt-symbol">$</span>
+            <input type="text" class="terminal-input" id="commandInputBottom" placeholder="输入命令后按回车执行" autocomplete="off">
+        </div>
+    </div>
+</div>
+
+<!-- 上传文件对话框 - 放在body下独立层级 -->
+<div class="upload-modal-wrapper" id="uploadModalWrapper" style="display: none;">
+    <div class="upload-modal-backdrop" onclick="hideUploadModal()"></div>
+    <div class="upload-modal-container">
+        <div class="upload-modal-content">
+            <div class="upload-modal-header">
+                <h5 class="upload-modal-title"><i class="fas fa-upload"></i> 上传文件</h5>
+                <button type="button" class="upload-modal-close" onclick="hideUploadModal()" aria-label="关闭">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="upload-modal-body">
+                <div class="upload-modal-form-group">
+                    <label>远程路径:</label>
+                    <input type="text" id="uploadPath" value="/home/" placeholder="输入远程目录路径">
+                </div>
+                <div class="upload-modal-form-group">
+                    <label>选择文件:</label>
+                    <div class="upload-modal-file-upload" onclick="document.getElementById('fileInput').click()">
+                        <div class="upload-modal-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+                        <div class="upload-modal-text">点击选择文件或将文件拖拽到此处</div>
+                        <div class="upload-modal-filename" id="fileNameDisplay" style="display: none;"></div>
+                        <input type="file" id="fileInput" onchange="onFileSelected(this)">
+                    </div>
+                </div>
+            </div>
+            <div class="upload-modal-footer">
+                <button type="button" class="upload-modal-btn-cancel" onclick="hideUploadModal()">取消</button>
+                <button type="button" class="upload-modal-btn-upload" onclick="uploadFile()">上传</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 下载文件对话框 - 放在body下独立层级 -->
+<div class="download-modal-wrapper" id="downloadModalWrapper" style="display: none;">
+    <div class="download-modal-backdrop" onclick="hideDownloadModal()"></div>
+    <div class="download-modal-container">
+        <div class="download-modal-content">
+            <div class="download-modal-header">
+                <h5 class="download-modal-title"><i class="fas fa-download"></i> 下载文件</h5>
+                <button type="button" class="download-modal-close" onclick="hideDownloadModal()" aria-label="关闭">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="download-modal-body">
+                <div class="download-modal-form-group">
+                    <label>远程文件路径:</label>
+                    <input type="text" id="downloadPath" placeholder="输入远程文件完整路径">
+                </div>
+            </div>
+            <div class="download-modal-footer">
+                <button type="button" class="download-modal-btn-cancel" onclick="hideDownloadModal()">取消</button>
+                <button type="button" class="download-modal-btn-download" onclick="downloadFile()">下载</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+<script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+<script>
+    const serverId = [[${server.id}]];
+    let isConnected = false;
+    let currentHost = '';
+
+    function connect() {
+        const host = document.getElementById('host').value;
+        const port = parseInt(document.getElementById('port').value) || 22;
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+
+        if (!username || !password) {
+            alert('请输入用户名和密码');
+            return;
+        }
+
+        setConnectingStatus();
+        
+        fetch('/filemanager/server/ssh/connect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                serverId: serverId,
+                host: host,
+                port: port,
+                username: username,
+                password: password
+            })
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                currentHost = host;
+                if (result.message === 'already_connected') {
+                    addToTerminal('已存在连接，将继续使用该连接', 'info');
+                } else {
+                    addToTerminal('连接成功！', 'success');
+                }
+                showTerminal();
+                checkConnectionStatus();
+            } else {
+                setDisconnectedStatus();
+                addToTerminal('连接失败: ' + result.message, 'error');
+            }
+        })
+        .catch(error => {
+            setDisconnectedStatus();
+            addToTerminal('连接错误: ' + error.message, 'error');
+        });
+    }
+
+    function disconnect() {
+        fetch('/filemanager/server/ssh/disconnect', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                serverId: serverId,
+                host: currentHost
+            })
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                addToTerminal('连接已断开', 'system');
+            }
+            hideTerminal();
+        })
+        .catch(error => {
+            addToTerminal('断开连接错误: ' + error.message, 'error');
+        });
+    }
+
+    function executeCommand(command) {
+        if (!isConnected) {
+            addToTerminal('请先建立连接', 'error');
+            return;
+        }
+
+        addToTerminalWithPrompt(command);
+
+        if (command.toLowerCase() === 'exit') {
+            disconnect();
+            return;
+        }
+
+        addToTerminal('执行中...', 'info');
+
+        fetch('/filemanager/server/ssh/execute', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                serverId: serverId,
+                host: currentHost,
+                command: command
+            })
+        })
+        .then(response => response.json())
+        .then(result => {
+            removeLastLine();
+            if (result.success) {
+                if (result.output) {
+                    if (result.output.startsWith('command_blocked:')) {
+                        addToTerminal('⚠️ ' + result.output.replace('command_blocked:', ''), 'warning');
+                    } else if (result.output === '' && command.trim().toLowerCase().startsWith('cd ')) {
+                        fetchCurrentDir();
+                    } else {
+                        addToTerminal(result.output, 'output');
+                        if (command.trim().toLowerCase().startsWith('cd ')) {
+                            fetchCurrentDir();
+                        }
+                    }
+                } else {
+                    if (command.trim().toLowerCase().startsWith('cd ')) {
+                        fetchCurrentDir();
+                    } else {
+                        addToTerminal('(无输出)', 'system');
+                    }
+                }
+            } else {
+                if (result.output && result.output.startsWith('command_blocked:')) {
+                    addToTerminal('⚠️ ' + result.output.replace('command_blocked:', ''), 'warning');
+                } else {
+                    addToTerminal(result.output || '执行失败', 'error');
+                }
+            }
+            scrollToBottom();
+        })
+        .catch(error => {
+            removeLastLine();
+            addToTerminal('执行错误: ' + error.message, 'error');
+            scrollToBottom();
+        });
+    }
+
+    function addToTerminal(text, type) {
+        const terminalOutput = document.getElementById('terminal-output');
+        const line = document.createElement('div');
+        line.className = 'terminal-output terminal-' + type;
+        line.textContent = text;
+        line.style.display = 'block';
+        terminalOutput.insertBefore(line, document.getElementById('promptLine'));
+    }
+
+    function addToTerminalWithPrompt(command) {
+        const terminalOutput = document.getElementById('terminal-output');
+        const promptLine = document.createElement('div');
+        promptLine.className = 'terminal-output';
+        promptLine.innerHTML = '<span class="prompt-user">' + (document.querySelector('.prompt-user').textContent || 'user') + '</span>' +
+            '<span class="prompt-symbol">@</span>' +
+            '<span class="prompt-host">' + currentHost + '</span>' +
+            '<span class="prompt-symbol">:</span>' +
+            '<span class="prompt-path">~</span>' +
+            '<span class="prompt-symbol">$</span> ' + command;
+        promptLine.style.color = '#98c379';
+        terminalOutput.insertBefore(promptLine, document.getElementById('promptLine'));
+    }
+
+    function removeLastLine() {
+        const terminalOutput = document.getElementById('terminal-output');
+        const lines = terminalOutput.querySelectorAll('.terminal-output');
+        if (lines.length > 0) {
+            const lastLine = lines[lines.length - 1];
+            if (lastLine.textContent === '执行中...') {
+                lastLine.remove();
+            }
+        }
+    }
+
+    function sendCommand(cmd) {
+        if (!isConnected) {
+            addToTerminal('请先建立连接', 'error');
+            return;
+        }
+        document.getElementById('commandInput').value = cmd;
+        document.getElementById('commandInputBottom').value = cmd;
+        executeCommand(cmd);
+        document.getElementById('commandInput').value = '';
+        document.getElementById('commandInputBottom').value = '';
+    }
+
+    function checkConnectionStatus() {
+        fetch('/filemanager/server/ssh/status?serverId=' + serverId + '&host=' + currentHost)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    if (result.connected) {
+                        setConnectedStatus();
+                        if (result.currentDir) {
+                            updateCurrentPath(result.currentDir);
+                        }
+                    } else {
+                        setDisconnectedStatus();
+                        hideTerminal();
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Status check error:', error);
+            });
+    }
+
+    function fetchCurrentDir() {
+        fetch('/filemanager/server/ssh/status?serverId=' + serverId + '&host=' + currentHost)
+            .then(response => response.json())
+            .then(result => {
+                if (result.success && result.currentDir) {
+                    updateCurrentPath(result.currentDir);
+                }
+            })
+            .catch(error => {
+                console.error('Failed to fetch current dir:', error);
+            });
+    }
+
+    function updateCurrentPath(path) {
+        const displayPath = path === '/root' ? '~' : (path.startsWith('/root') ? '~' + path.substring(5) : path);
+        const currentPathEl = document.getElementById('currentPath');
+        const currentPathBottomEl = document.getElementById('currentPathBottom');
+        if (currentPathEl) currentPathEl.textContent = displayPath;
+        if (currentPathBottomEl) currentPathBottomEl.textContent = displayPath;
+    }
+
+    function setConnectedStatus() {
+        isConnected = true;
+        const indicator = document.getElementById('statusIndicator');
+        indicator.classList.remove('disconnected', 'connecting');
+        indicator.classList.add('connected');
+        document.getElementById('statusText').textContent = '已连接';
+        document.getElementById('disconnectBtn').classList.remove('hidden');
+    }
+
+    function setDisconnectedStatus() {
+        isConnected = false;
+        const indicator = document.getElementById('statusIndicator');
+        indicator.classList.remove('connected', 'connecting');
+        indicator.classList.add('disconnected');
+        document.getElementById('statusText').textContent = '未连接';
+        document.getElementById('disconnectBtn').classList.add('hidden');
+    }
+
+    function setConnectingStatus() {
+        const indicator = document.getElementById('statusIndicator');
+        indicator.classList.remove('connected', 'disconnected');
+        indicator.classList.add('connecting');
+        document.getElementById('statusText').textContent = '连接中...';
+        document.getElementById('connectBtn').disabled = true;
+    }
+
+    function showTerminal() {
+        document.getElementById('connectionForm').classList.add('hidden');
+        document.getElementById('terminalArea').classList.remove('hidden');
+        document.getElementById('promptLine').style.display = 'flex';
+        document.getElementById('commandInput').focus();
+        scrollToBottom();
+    }
+
+    function hideTerminal() {
+        setDisconnectedStatus();
+        document.getElementById('connectionForm').classList.remove('hidden');
+        document.getElementById('terminalArea').classList.add('hidden');
+        document.getElementById('promptLine').style.display = 'none';
+        document.getElementById('connectBtn').disabled = false;
+    }
+
+    function clearTerminal() {
+        const terminalOutput = document.getElementById('terminal-output');
+        terminalOutput.innerHTML = '';
+        terminalOutput.innerHTML = 
+            '<div class="terminal-output terminal-system terminal-welcome" style="text-align: left;">屏幕已清除</div>' +
+            '<div class="terminal-prompt-line" id="promptLine" style="display: none; text-align: left;">' +
+            '<span class="prompt-user">' + (document.querySelector('.prompt-user').textContent || 'user') + '</span>' +
+            '<span class="prompt-symbol">@</span>' +
+            '<span class="prompt-host">' + currentHost + '</span>' +
+            '<span class="prompt-symbol">:</span>' +
+            '<span class="prompt-path">~</span>' +
+            '<span class="prompt-symbol">$</span>' +
+            '<input type="text" class="terminal-input" id="commandInput" placeholder="输入命令后按回车执行" autocomplete="off">' +
+            '</div>';
+        
+        if (isConnected) {
+            document.getElementById('promptLine').style.display = 'flex';
+        }
+        
+        setupInputListeners();
+        scrollToBottom();
+    }
+
+    function scrollToBottom() {
+        const terminalOutput = document.getElementById('terminal-output');
+        terminalOutput.scrollTop = terminalOutput.scrollHeight;
+    }
+
+    function setupInputListeners() {
+        const commandInput = document.getElementById('commandInput');
+        const commandInputBottom = document.getElementById('commandInputBottom');
+        
+        if (commandInput) {
+            commandInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    const command = this.value.trim();
+                    if (command) {
+                        executeCommand(command);
+                        this.value = '';
+                    }
+                }
+            });
+        }
+        
+        if (commandInputBottom) {
+            commandInputBottom.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    const command = this.value.trim();
+                    if (command) {
+                        executeCommand(command);
+                        this.value = '';
+                    }
+                }
+            });
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        setupInputListeners();
+        
+        document.addEventListener('keydown', function(e) {
+            if (isConnected && e.key === 'l' && e.ctrlKey) {
+                e.preventDefault();
+                clearTerminal();
+            }
+        });
+    });
+
+    setInterval(checkConnectionStatus, 10000);
+
+    function showUploadDialog() {
+        if (!isConnected) {
+            addToTerminal('请先建立连接', 'error');
+            return;
+        }
+        const wrapper = document.getElementById('uploadModalWrapper');
+        wrapper.style.display = 'block';
+        document.getElementById('fileNameDisplay').style.display = 'none';
+        document.getElementById('fileNameDisplay').textContent = '';
+        document.getElementById('fileInput').value = '';
+    }
+
+    function showDownloadDialog() {
+        if (!isConnected) {
+            addToTerminal('请先建立连接', 'error');
+            return;
+        }
+        const wrapper = document.getElementById('downloadModalWrapper');
+        wrapper.style.display = 'block';
+    }
+
+    function hideUploadModal() {
+        document.getElementById('uploadModalWrapper').style.display = 'none';
+        document.getElementById('fileInput').value = '';
+        document.getElementById('fileNameDisplay').style.display = 'none';
+    }
+
+    function hideDownloadModal() {
+        document.getElementById('downloadModalWrapper').style.display = 'none';
+    }
+
+    function onFileSelected(input) {
+        const file = input.files[0];
+        const display = document.getElementById('fileNameDisplay');
+        if (file) {
+            display.textContent = file.name + ' (' + formatFileSize(file.size) + ')';
+            display.style.display = 'inline-block';
+        } else {
+            display.style.display = 'none';
+        }
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    function uploadFile() {
+        const host = document.getElementById('host').value;
+        const port = parseInt(document.getElementById('port').value) || 22;
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const remotePath = document.getElementById('uploadPath').value;
+        const fileInput = document.getElementById('fileInput');
+        const file = fileInput.files[0];
+
+        if (!file) {
+            alert('请选择要上传的文件');
+            return;
+        }
+
+        if (!remotePath) {
+            alert('请输入远程路径');
+            return;
+        }
+
+        addToTerminal('正在上传文件: ' + file.name + ' 到 ' + remotePath, 'info');
+
+        const formData = new FormData();
+        formData.append('serverId', serverId);
+        formData.append('host', host);
+        formData.append('port', port);
+        formData.append('username', username);
+        formData.append('password', password);
+        formData.append('remotePath', remotePath);
+        formData.append('file', file);
+
+        fetch('/filemanager/server/sftp/upload', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(result => {
+            if (result.success) {
+                addToTerminal(result.message, 'success');
+                hideUploadModal();
+            } else {
+                addToTerminal('上传失败: ' + result.message, 'error');
+            }
+        })
+        .catch(error => {
+            addToTerminal('上传错误: ' + error.message, 'error');
+        });
+    }
+
+    function downloadFile() {
+        const host = document.getElementById('host').value;
+        const port = parseInt(document.getElementById('port').value) || 22;
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        const remotePath = document.getElementById('downloadPath').value;
+
+        if (!remotePath) {
+            alert('请输入远程文件路径');
+            return;
+        }
+
+        addToTerminal('正在下载文件: ' + remotePath, 'info');
+
+        const url = '/filemanager/server/sftp/download?serverId=' + serverId + '&host=' + encodeURIComponent(host) + 
+                    '&port=' + port + '&username=' + encodeURIComponent(username) + '&password=' + encodeURIComponent(password) + 
+                    '&remotePath=' + encodeURIComponent(remotePath);
+
+        fetch(url)
+        .then(response => {
+            if (response.ok) {
+                return response.blob();
+            } else {
+                throw new Error('下载失败');
+            }
+        })
+        .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = remotePath.split('/').pop();
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            addToTerminal('文件下载成功: ' + remotePath, 'success');
+            hideDownloadModal();
+        })
+        .catch(error => {
+            addToTerminal('下载错误: ' + error.message, 'error');
+        });
+    }
+</script>
+</body>
+</html>

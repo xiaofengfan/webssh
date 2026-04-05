@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件管理器 - 框架页面</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Ant Design风格侧边栏 */
+        .sidebar {
+            height: 100vh;
+            background-color: #ffffff;
+            color: #262626;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 240px;
+            padding-top: 16px;
+            z-index: 1000;
+            overflow-y: auto;
+            border-right: 1px solid #e8e8e8;
+            box-shadow: 2px 0 8px rgba(0, 0, 0, 0.09);
+            transition: all 0.3s ease;
+        }
+
+        .sidebar .sidebar-header {
+            padding: 0 16px 20px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .sidebar .sidebar-header h3 {
+            margin: 0;
+            font-size: 18px;
+            color: #1890ff;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar .sidebar-header h3 i {
+            margin-right: 8px;
+        }
+
+        /* 菜单项样式 */
+        .nav.flex-column {
+            padding: 0;
+        }
+
+        .nav-item {
+            margin-bottom: 0;
+        }
+
+        .nav-link {
+            color: #595959;
+            padding: 10px 16px;
+            border-radius: 4px;
+            margin: 2px 8px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s ease;
+            position: relative;
+            border: none;
+            background: none;
+        }
+
+        .nav-link:hover {
+            background-color: #e6f7ff;
+            color: #1890ff;
+        }
+
+        .nav-link.active {
+            background-color: #e6f7ff;
+            color: #1890ff;
+            border-right: 3px solid #1890ff;
+        }
+
+        .nav-link i {
+            margin-right: 12px;
+            width: 16px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        /* 下拉菜单切换按钮 */
+        .nav-link.dropdown-toggle {
+            justify-content: space-between;
+            cursor: pointer;
+        }
+
+        .nav-link.dropdown-toggle::after {
+            content: "\f105";
+            font-family: "Font Awesome 6 Free";
+            font-weight: 900;
+            margin-left: 8px;
+            transition: transform 0.3s ease;
+        }
+
+        .nav-link.dropdown-toggle[aria-expanded="true"]::after {
+            transform: rotate(90deg);
+        }
+
+        /* Ant Design风格下拉菜单 */
+        .dropdown-menu {
+            background-color: #ffffff;
+            border: 1px solid #e8e8e8;
+            border-radius: 4px;
+            padding: 4px 0;
+            margin: 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            z-index: 1050;
+            position: static;
+            width: calc(100% - 16px);
+            margin: 0 8px;
+            animation: slide-down 0.3s ease;
+        }
+
+        /* 下拉菜单动画 */
+        @keyframes slide-down {
+            0% {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .dropdown-menu .nav-link {
+            padding: 8px 16px 8px 36px;
+            font-size: 14px;
+            margin: 0;
+            border-radius: 0;
+        }
+
+        .dropdown-menu .nav-link:hover {
+            background-color: #e6f7ff;
+            color: #1890ff;
+        }
+
+        .dropdown-menu .nav-link.active {
+            background-color: #e6f7ff;
+            color: #1890ff;
+            border-right: none;
+        }
+
+        /* 分隔线 */
+        .dropdown-divider {
+            margin: 4px 0;
+            border-color: #f0f0f0;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            margin-left: 240px;
+            height: 100vh;
+            padding: 0;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .main-content iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+<!-- Sidebar -->
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h3><i class="fas fa-folder-open"></i> 一表通系统运营</h3>
+    </div>
+    <nav class="nav flex-column">
+        <!-- 一级菜单 -->
+        <a class="nav-link active" href="/filemanager" target="mainFrame"><i class="fas fa-home"></i> 主页</a>
+        <a class="nav-link " href="/filemanager/file/list" target="mainFrame"><i class="fas fa-folder"></i> 文件管理</a>
+        <a class="nav-link " href="/filemanager/command/terminal" target="mainFrame"><i class="fas fa-terminal"></i> 终端命令</a>
+        <a class="nav-link " href="/filemanager/monitor" target="mainFrame"><i class="fas fa-chart-line"></i> 资源监控</a>
+        <a class="nav-link " href="/filemanager/dbmanager/index" target="mainFrame"><i class="fas fa-database"></i> 数据库管理</a>
+        <a class="nav-link " href="/filemanager/server/list" target="mainFrame"><i class="fas fa-server"></i> 服务器管理</a>
+        <a class="nav-link " href="/filemanager/appservice/list" target="mainFrame"><i class="fas fa-cogs"></i> 服务配置</a>
+        <a class="nav-link " href="/filemanager/daemon/dashboard" target="mainFrame"><i class="fas fa-shield-alt"></i> 守护看板</a>
+        <a class="nav-link " href="/filemanager/daemon/logs" target="mainFrame"><i class="fas fa-scroll"></i> 守护日志</a>
+        <a class="nav-link " href="/filemanager/managed-command/list" target="mainFrame"><i class="fas fa-terminal"></i> 命令管理</a>
+        <a class="nav-link " href="/filemanager/resource-monitor/config" target="mainFrame"><i class="fas fa-chart-pie"></i> 资源监测配置</a>
+
+        <!--
+
+        <div class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle" data-bs-toggle="dropdown" href="#" role="button" aria-expanded="false">
+                <i class="fas fa-folder"></i> 文件管理
+            </a>
+
+            <ul class="dropdown-menu">
+                <li><a class="nav-link" href="/filemanager/file/list" target="mainFrame">文件列表</a></li>
+                <li><a class="nav-link" href="/filemanager/file/upload" target="mainFrame">上传文件</a></li>
+                <li><a class="nav-link" href="/filemanager/file/settings" target="mainFrame">文件设置</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="nav-link" href="/filemanager/file/trash" target="mainFrame">回收站</a></li>
+            </ul>
+
+        </div> -->
+
+    </nav>
+</div>
+
+<!-- Main Content with Iframe -->
+<div class="main-content">
+    <iframe name="mainFrame" id="mainFrame" src="/filemanager/"></iframe>
+</div>
+
+<!-- Bootstrap Bundle with Popper -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+
+<script>
+    // 页面加载完成后执行
+    $(document).ready(function() {
+        // 设置iframe的初始高度
+        function resizeIframe() {
+            $('#mainFrame').height($(window).height());
+        }
+
+        // 初始化高度
+        resizeIframe();
+
+        // 窗口大小改变时调整iframe高度
+        $(window).resize(resizeIframe);
+
+        // 菜单点击时的处理
+        $('.nav-link:not(.dropdown-toggle)').click(function() {
+            // 移除所有活动状态
+            $('.nav-link').removeClass('active');
+
+            // 如果是下拉菜单中的链接，设置其父级下拉菜单的触发链接为活动状态
+            if ($(this).closest('.dropdown-menu').length > 0) {
+                $(this).closest('.dropdown').find('.nav-link.dropdown-toggle').addClass('active');
+            } else {
+                // 否则设置当前链接为活动状态
+                $(this).addClass('active');
+            }
+        });
+
+        // 下拉菜单切换时的处理
+        $('.nav-link.dropdown-toggle').click(function() {
+            // 切换下拉菜单状态
+            var dropdown = $(this).closest('.dropdown');
+            var isExpanded = $(this).attr('aria-expanded') === 'true';
+
+            // 更新aria-expanded属性
+            $(this).attr('aria-expanded', !isExpanded);
+
+            // 切换show类
+            dropdown.toggleClass('show');
+            dropdown.find('.dropdown-menu').toggleClass('show');
+        });
+
+        // 确保下拉菜单在点击时不会关闭
+        $('.dropdown-menu').on('click', function(e) {
+            e.stopPropagation();
+        });
+    });
+</script>
+</body>
+</html>

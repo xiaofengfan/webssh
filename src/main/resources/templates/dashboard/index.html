@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>统一监控仪表板</title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+            color: white;
+            padding: 24px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        .page-header h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .stats-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
+            margin-bottom: 24px;
+        }
+
+        .stats-card .stat-item {
+            text-align: center;
+            padding: 16px;
+        }
+
+        .stats-card .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1890ff;
+        }
+
+        .stats-card .stat-label {
+            font-size: 14px;
+            color: #8c8c8c;
+            margin-top: 4px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .section-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+            color: #262626;
+        }
+
+        .server-card, .service-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+            border-left: 4px solid #d9d9d9;
+        }
+
+        .server-card:hover, .service-card:hover {
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .server-card.online, .service-card.running {
+            border-left-color: #52c41a;
+        }
+
+        .server-card.offline, .service-card.stopped {
+            border-left-color: #8c8c8c;
+        }
+
+        .server-card.maintenance {
+            border-left-color: #faad14;
+        }
+
+        .service-card.error {
+            border-left-color: #ff4d4f;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .card-header h4 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: #262626;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.online, .status-badge.running {
+            background: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+
+        .status-badge.offline, .status-badge.stopped {
+            background: #f5f5f5;
+            color: #8c8c8c;
+            border: 1px solid #d9d9d9;
+        }
+
+        .status-badge.maintenance {
+            background: #fffbe6;
+            color: #faad14;
+            border: 1px solid #ffe58f;
+        }
+
+        .status-badge.error {
+            background: #fff2f0;
+            color: #ff4d4f;
+            border: 1px solid #ffccc7;
+        }
+
+        .card-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .info-item {
+            font-size: 14px;
+            color: #595959;
+        }
+
+        .info-item strong {
+            color: #262626;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 6px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary {
+            background: #1890ff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #40a9ff;
+        }
+
+        .btn-success {
+            background: #52c41a;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #73d13d;
+        }
+
+        .btn-danger {
+            background: #ff4d4f;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #ff7875;
+        }
+
+        .btn-warning {
+            background: #faad14;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #ffc53d;
+        }
+
+        .btn-info {
+            background: #13c2c2;
+            color: white;
+        }
+
+        .btn-info:hover {
+            background: #36cfc9;
+        }
+
+        .btn-sm {
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+
+        .refresh-btn {
+            background: white;
+            color: #1890ff;
+            border: 1px solid #1890ff;
+        }
+
+        .refresh-btn:hover {
+            background: #e6f7ff;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #8c8c8c;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #8c8c8c;
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            color: #d9d9d9;
+        }
+
+        .alert-banner {
+            background: linear-gradient(135deg, #fff1f0 0%, #ffccc7 100%);
+            border: 1px solid #ffccc7;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            display: none;
+        }
+
+        .alert-banner.active {
+            display: block;
+        }
+
+        .alert-banner h4 {
+            margin: 0 0 8px 0;
+            color: #cf1322;
+            font-size: 16px;
+        }
+
+        .alert-banner p {
+            margin: 0;
+            color: #820014;
+            font-size: 14px;
+        }
+
+        .alert-banner .alert-services {
+            margin-top: 8px;
+        }
+
+        .alert-banner .alert-service-item {
+            display: inline-block;
+            background: #ff4d4f;
+            color: white;
+            padding: 2px 10px;
+            border-radius: 4px;
+            margin: 2px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <h2><i class="fas fa-tachometer-alt"></i> 统一监控仪表板</h2>
+    </div>
+
+    <div class="alert-banner" id="alertBanner" th:class="${alertServiceCount != null and alertServiceCount > 0} ? 'alert-banner active' : 'alert-banner'">
+        <h4><i class="fas fa-exclamation-triangle"></i> 服务告警提示</h4>
+        <p>共有 <strong th:text="${alertServiceCount}">0</strong> 个服务处于异常状态，请及时处理！</p>
+        <div class="alert-services" th:if="${alertServices != null and not #lists.isEmpty(alertServices)}">
+            <span class="alert-service-item" th:each="service : ${alertServices}" th:text="${service.serviceName}">服务名</span>
+        </div>
+    </div>
+
+    <div class="stats-card">
+        <div class="row">
+            <div class="col-md-3 stat-item">
+                <div class="stat-value" th:text="${statistics.totalServers}">0</div>
+                <div class="stat-label">服务器总数</div>
+            </div>
+            <div class="col-md-3 stat-item">
+                <div class="stat-value" style="color: #52c41a;" th:text="${statistics.onlineServers}">0</div>
+                <div class="stat-label">在线服务器</div>
+            </div>
+            <div class="col-md-3 stat-item">
+                <div class="stat-value" th:text="${statistics.totalServices}">0</div>
+                <div class="stat-label">服务总数</div>
+            </div>
+            <div class="col-md-3 stat-item">
+                <div class="stat-value" style="color: #52c41a;" th:text="${statistics.runningServices}">0</div>
+                <div class="stat-label">运行中服务</div>
+            </div>
+        </div>
+        <div class="row mt-3" th:if="${statistics.errorServices != null and statistics.errorServices > 0}">
+            <div class="col-md-12 text-center">
+                <div class="stat-value" style="color: #ff4d4f; font-size: 24px;" th:text="${statistics.errorServices}">0</div>
+                <div class="stat-label" style="color: #ff4d4f;">异常服务数</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-header">
+        <h3><i class="fas fa-server"></i> 服务器列表</h3>
+        <button class="btn refresh-btn" onclick="refreshData()">
+            <i class="fas fa-sync-alt"></i> 刷新
+        </button>
+    </div>
+
+    <div id="serversContainer">
+        <div class="row" th:each="server : ${servers}">
+            <div class="col-md-12">
+                <div class="server-card" th:class="'server-card ' + ${server.status}">
+                    <div class="card-header">
+                        <h4>
+                            <i class="fas fa-server"></i>
+                            <span th:text="${server.serverName}">服务器名称</span>
+                            <small class="text-muted" th:text="' (' + ${server.serverCode} + ')'">(编码)</small>
+                        </h4>
+                        <span class="status-badge" th:class="'status-badge ' + ${server.status}"
+                              th:text="${server.status == 'online' ? '在线' : server.status == 'offline' ? '离线' : '维护中'}">
+                            状态
+                        </span>
+                    </div>
+                    <div class="card-info">
+                        <div class="info-item"><strong>IP地址:</strong> <span th:text="${server.ipAddress}">-</span></div>
+                        <div class="info-item"><strong>分类:</strong> <span th:text="${server.category}">-</span></div>
+                        <div class="info-item"><strong>位置:</strong> <span th:text="${server.location}">-</span></div>
+                        <div class="info-item"><strong>负责人:</strong> <span th:text="${server.owner}">-</span></div>
+                    </div>
+                    <div class="card-actions">
+                        <a th:href="@{/server/list}" class="btn btn-sm btn-info">
+                            <i class="fas fa-cog"></i> 管理
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-header" style="margin-top: 32px;">
+        <h3><i class="fas fa-cogs"></i> 服务列表</h3>
+    </div>
+
+    <div id="servicesContainer">
+        <div class="row" th:each="service : ${services}">
+            <div class="col-md-12">
+                <div class="service-card" th:class="'service-card ' + ${service.status}">
+                    <div class="card-header">
+                        <h4>
+                            <i class="fas fa-cube"></i>
+                            <span th:text="${service.serviceName}">服务名称</span>
+                            <small class="text-muted" th:text="' (' + ${service.serviceCode} + ')'">(编码)</small>
+                        </h4>
+                        <span class="status-badge" th:class="'status-badge ' + ${service.status}"
+                              th:text="${service.status == 'running' ? '运行中' : service.status == 'stopped' ? '已停止' : service.status == 'error' ? '异常' : '维护中'}">
+                            状态
+                        </span>
+                    </div>
+                    <div class="card-info">
+                        <div class="info-item"><strong>版本:</strong> <span th:text="${service.version}">-</span></div>
+                        <div class="info-item"><strong>分类:</strong> <span th:text="${service.category}">-</span></div>
+                        <div class="info-item"><strong>部署路径:</strong> <span th:text="${service.deployPath}">-</span></div>
+                        <div class="info-item"><strong>负责人:</strong> <span th:text="${service.owner}">-</span></div>
+                    </div>
+                    <div class="card-actions">
+                        <button class="btn btn-sm btn-success" th:if="${service.status != 'running'}"
+                                th:onclick="'startService(' + ${service.id} + ')'">
+                            <i class="fas fa-play"></i> 启动
+                        </button>
+                        <button class="btn btn-sm btn-danger" th:if="${service.status == 'running'}"
+                                th:onclick="'stopService(' + ${service.id} + ')'">
+                            <i class="fas fa-stop"></i> 停止
+                        </button>
+                        <button class="btn btn-sm btn-warning" th:onclick="'restartService(' + ${service.id} + ')'">
+                            <i class="fas fa-redo"></i> 重启
+                        </button>
+                        <a th:href="@{/appservice/list}" class="btn btn-sm btn-info">
+                            <i class="fas fa-cog"></i> 配置
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <script>
+        function refreshData() {
+            location.reload();
+        }
+
+        function startService(id) {
+            if (confirm('确定要启动此服务吗？')) {
+                $.post('/dashboard/api/service/' + id + '/start', function(result) {
+                    alert(result.message);
+                    if (result.success) {
+                        location.reload();
+                    }
+                });
+            }
+        }
+
+        function stopService(id) {
+            if (confirm('确定要停止此服务吗？')) {
+                $.post('/dashboard/api/service/' + id + '/stop', function(result) {
+                    alert(result.message);
+                    if (result.success) {
+                        location.reload();
+                    }
+                });
+            }
+        }
+
+        function restartService(id) {
+            if (confirm('确定要重启此服务吗？')) {
+                $.post('/dashboard/api/service/' + id + '/restart', function(result) {
+                    alert(result.message);
+                    if (result.success) {
+                        location.reload();
+                    }
+                });
+            }
+        }
+
+        $(document).ready(function() {
+            setInterval(function() {
+                console.log('Auto-refreshing dashboard...');
+            }, 30000);
+        });
+    </script>
+</body>
+</html>

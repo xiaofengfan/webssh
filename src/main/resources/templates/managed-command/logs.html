@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>命令日志查询</title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        * {font-size: 12px;}
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 12px;
+        }
+        h1, h2, h3, h4, h5, h6, .page-header h3, .page-header p {font-size: inherit !important;}
+        .page-header {
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+        }
+        .page-header h3 {margin: 0 0 4px 0; font-size: 16px !important; color: white;}
+        .page-header p {margin: 0; opacity: 0.9; font-size: 12px !important;}
+        .card {
+            border-radius: 6px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            margin-bottom: 12px;
+            border: none;
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 10px 16px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .card-body {padding: 12px 16px;}
+        .form-label {font-weight: 500; color: #262626; margin-bottom: 4px; font-size: 12px;}
+        .form-control, .form-select {padding: 6px 10px; font-size: 12px; border-radius: 4px;}
+        .mb-2 {margin-bottom: 8px !important;}
+        .btn {padding: 6px 12px; font-size: 12px; border-radius: 4px;}
+        .btn-sm {padding: 4px 8px; font-size: 11px;}
+        .log-item {
+            border: 1px solid #e8e8e8;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            background: #fafafa;
+            overflow: hidden;
+        }
+        .log-header {
+            background: #f5f5f5;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+        }
+        .log-header:hover {background: #e8e8e8;}
+        .log-header .cmd-name {font-weight: 600; display: flex; align-items: center; gap: 6px;}
+        .log-header .log-time {font-size: 11px; color: #8c8c8c;}
+        .log-body {
+            padding: 12px;
+            display: none;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            font-family: 'Courier New', Consolas, monospace;
+            font-size: 11px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .log-body.show {display: block;}
+        .log-body .success {color: #52c41a;}
+        .log-body .error {color: #ff4d4f;}
+        .log-body .warning {color: #faad14;}
+        .log-body .info {color: #1890ff;}
+        .filter-section {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            border: 1px solid #e8e8e8;
+        }
+        .filter-row {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+        .filter-item {flex: 1;}
+        .filter-item label {display: block; margin-bottom: 4px;}
+        .log-stats {display: flex; gap: 16px; padding: 10px 12px; background: #f5f5f5; border-radius: 4px; margin-bottom: 12px;}
+        .log-stats .stat {display: flex; align-items: center; gap: 6px;}
+        .log-stats .stat-label {color: #8c8c8c; font-size: 11px;}
+        .log-stats .stat-value {font-weight: 600; color: #262626;}
+        .log-stats .stat-value.success {color: #52c41a;}
+        .log-stats .stat-value.failed {color: #ff4d4f;}
+        .empty-state {text-align: center; padding: 60px 20px; color: #8c8c8c;}
+        .empty-state i {font-size: 48px; margin-bottom: 12px; color: #d9d9d9;}
+        body.in-iframe .sidebar {display: none !important;}
+        body.in-iframe .main-content {margin-left: 0 !important;}
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h3><i class="fas fa-scroll"></i> 命令日志查询</h3>
+                <p>查看所有命令的发布和测试记录</p>
+            </div>
+            <div>
+                <button class="btn btn-light btn-sm" onclick="goBack()">
+                    <i class="fas fa-arrow-left"></i> 返回
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="filter-section">
+        <div class="filter-row">
+            <div class="filter-item">
+                <label class="form-label">命令名称</label>
+                <input type="text" class="form-control" id="searchCmdName" placeholder="搜索命令名称">
+            </div>
+            <div class="filter-item">
+                <label class="form-label">服务器</label>
+                <input type="text" class="form-control" id="searchServer" placeholder="搜索服务器">
+            </div>
+            <div class="filter-item">
+                <label class="form-label">状态</label>
+                <select class="form-select" id="searchStatus">
+                    <option value="">全部</option>
+                    <option value="success">成功</option>
+                    <option value="failed">失败</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label class="form-label">日期范围</label>
+                <input type="date" class="form-control" id="searchDateFrom">
+            </div>
+            <div class="filter-item">
+                <label class="form-label">至</label>
+                <input type="date" class="form-control" id="searchDateTo">
+            </div>
+            <div>
+                <button class="btn btn-primary" onclick="filterLogs()">
+                    <i class="fas fa-search"></i> 查询
+                </button>
+                <button class="btn btn-secondary" onclick="resetFilter()">
+                    <i class="fas fa-redo"></i> 重置
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="log-stats" id="logStats">
+        <div class="stat">
+            <span class="stat-label">总记录:</span>
+            <span class="stat-value" id="totalCount">0</span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">成功:</span>
+            <span class="stat-value success" id="successCount">0</span>
+        </div>
+        <div class="stat">
+            <span class="stat-label">失败:</span>
+            <span class="stat-value failed" id="failedCount">0</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <span><i class="fas fa-list"></i> 日志列表</span>
+        </div>
+        <div class="card-body">
+            <div id="logList"></div>
+        </div>
+    </div>
+
+    <script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+    <script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+    <script>
+        let allLogs = [];
+        let currentLogs = [];
+
+        if (window.self !== window.top) {
+            document.body.classList.add('in-iframe');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAllLogs();
+        });
+
+        function goBack() {
+            window.location.href = '/filemanager/managed-command/list';
+        }
+
+        function loadAllLogs() {
+            fetch('/filemanager/managed-command/api/all-logs')
+                .then(response => response.json())
+                .then(data => {
+                    allLogs = data;
+                    currentLogs = data;
+                    updateStats(data);
+                    renderLogs(data);
+                })
+                .catch(error => {
+                    console.error('Error loading logs:', error);
+                    document.getElementById('logList').innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>加载日志失败: ' + error.message + '</p></div>';
+                });
+        }
+
+        function updateStats(logs) {
+            const total = logs.length;
+            const success = logs.filter(l => l.status === 'success').length;
+            const failed = logs.filter(l => l.status === 'failed').length;
+            document.getElementById('totalCount').textContent = total;
+            document.getElementById('successCount').textContent = success;
+            document.getElementById('failedCount').textContent = failed;
+        }
+
+        function renderLogs(logs) {
+            const container = document.getElementById('logList');
+
+            if (!logs || logs.length === 0) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-scroll"></i><p>暂无日志记录</p></div>';
+                return;
+            }
+
+            let html = '';
+            logs.forEach((log, index) => {
+                const statusClass = log.status === 'success' ? 'success' : 'error';
+                const statusText = log.status === 'success' ? '成功' : '失败';
+                const statusIcon = log.status === 'success' ? 'fa-check-circle' : 'fa-times-circle';
+                const logTime = log.publishTime ? new Date(log.publishTime).toLocaleString() : '-';
+                const executeLog = log.executeLog || '无日志内容';
+
+                html += '<div class="log-item">';
+                html += '<div class="log-header" onclick="toggleLog(' + index + ')">';
+                html += '<div class="cmd-name">';
+                html += '<i class="fas ' + statusIcon + '" style="color: ' + (log.status === 'success' ? '#52c41a' : '#ff4d4f') + ';"></i>';
+                html += (log.commandName || '-') + ' - ' + (log.serverName || '-');
+                html += '</div>';
+                html += '<div class="log-time">';
+                html += '<span class="badge bg-' + statusClass + '" style="margin-right: 8px;">' + statusText + '</span>';
+                html += logTime;
+                html += '</div>';
+                html += '</div>';
+                html += '<div class="log-body" id="log-body-' + index + '">';
+                html += formatLogContent(executeLog);
+                html += '</div>';
+                html += '</div>';
+            });
+
+            container.innerHTML = html;
+        }
+
+        function formatLogContent(content) {
+            if (!content) return '无日志内容';
+
+            let formatted = '';
+            const lines = content.split('\n');
+            for (let line of lines) {
+                line = line.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+                if (line.includes('==========') || line.includes('--------') || line.includes('步骤')) {
+                    formatted += '<span class="info">' + line + '</span>\n';
+                } else if (line.includes('成功') || line.includes('success') || line.includes('Success')) {
+                    formatted += '<span class="success">' + line + '</span>\n';
+                } else if (line.includes('错误') || line.includes('失败') || line.includes('error') || line.includes('Error') || line.includes('failed') || line.includes('Failed')) {
+                    formatted += '<span class="error">' + line + '</span>\n';
+                } else if (line.includes('警告') || line.includes('warning') || line.includes('Warning')) {
+                    formatted += '<span class="warning">' + line + '</span>\n';
+                } else {
+                    formatted += line + '\n';
+                }
+            }
+            return formatted;
+        }
+
+        function toggleLog(index) {
+            const body = document.getElementById('log-body-' + index);
+            body.classList.toggle('show');
+        }
+
+        function filterLogs() {
+            const cmdName = document.getElementById('searchCmdName').value.toLowerCase();
+            const server = document.getElementById('searchServer').value.toLowerCase();
+            const status = document.getElementById('searchStatus').value;
+            const dateFrom = document.getElementById('searchDateFrom').value;
+            const dateTo = document.getElementById('searchDateTo').value;
+
+            currentLogs = allLogs.filter(log => {
+                if (cmdName && !(log.commandName || '').toLowerCase().includes(cmdName) && !(log.commandCode || '').toLowerCase().includes(cmdName)) {
+                    return false;
+                }
+                if (server && !(log.serverName || '').toLowerCase().includes(server) && !(log.serverIp || '').toLowerCase().includes(server)) {
+                    return false;
+                }
+                if (status && log.status !== status) {
+                    return false;
+                }
+                if (dateFrom) {
+                    const logDate = new Date(log.publishTime);
+                    const fromDate = new Date(dateFrom);
+                    if (logDate < fromDate) return false;
+                }
+                if (dateTo) {
+                    const logDate = new Date(log.publishTime);
+                    const toDate = new Date(dateTo);
+                    toDate.setHours(23, 59, 59);
+                    if (logDate > toDate) return false;
+                }
+                return true;
+            });
+
+            updateStats(currentLogs);
+            renderLogs(currentLogs);
+        }
+
+        function resetFilter() {
+            document.getElementById('searchCmdName').value = '';
+            document.getElementById('searchServer').value = '';
+            document.getElementById('searchStatus').value = '';
+            document.getElementById('searchDateFrom').value = '';
+            document.getElementById('searchDateTo').value = '';
+            currentLogs = allLogs;
+            updateStats(currentLogs);
+            renderLogs(currentLogs);
+        }
+    </script>
+</body>
+</html>

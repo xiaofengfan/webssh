@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DateTimePicker Test</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@3.4.1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/eonasdan-bootstrap-datetimepicker@4.17.42/build/css/bootstrap-datetimepicker.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container" style="padding: 20px;">
+        <h1>DateTimePicker Test</h1>
+        
+        <div class="form-group">
+            <label for="test-picker">选择日期时间：</label>
+            <div class="input-group date" id="test-picker">
+                <input type="text" class="form-control" />
+                <span class="input-group-addon">
+                    <span class="glyphicon glyphicon-calendar"></span>
+                </span>
+            </div>
+        </div>
+        
+        <div id="result" style="margin-top: 20px; padding: 10px; background: #f9f9f9;">
+            选择的日期时间：<span id="test-result">未选择</span>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/jquery@1.12.4/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@3.4.1/dist/js/bootstrap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/min/moment.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/locale/zh-cn.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/eonasdan-bootstrap-datetimepicker@4.17.42/build/js/bootstrap-datetimepicker.min.js"></script>
+    
+    <script type="text/javascript">
+        $(function () {
+            console.log('DOM ready');
+            
+            $('#test-picker').datetimepicker({
+                format: 'YYYY-MM-DD HH:mm:ss',
+                locale: 'zh-cn'
+            });
+            
+            $('#test-picker').on('dp.change', function (e) {
+                console.log('Date changed:', e.date);
+                $('#test-result').text(e.date ? e.date.format('YYYY-MM-DD HH:mm:ss') : '未选择');
+            });
+            
+            console.log('DateTimePicker initialized');
+        });
+    </script>
+</body>
+</html>

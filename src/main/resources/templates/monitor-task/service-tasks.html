@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>服务监测任务 - <span th:text="${service.serviceName}">服务</span></title>
+    <link rel="stylesheet" th:href="@{/static/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/static/css/all.min.css}">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .page-header {
+            background: linear-gradient(135deg, #722ed1 0%, #531d93 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        }
+        .page-header h3 {
+            margin: 0 0 8px 0;
+            font-size: 20px;
+        }
+        .page-header p {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .service-info {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        .card {
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            margin-bottom: 20px;
+            border: none;
+        }
+        .card-header {
+            background: white;
+            border-bottom: 1px solid #f0f0f0;
+            padding: 16px 20px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-body {
+            padding: 0;
+        }
+        .table {
+            margin-bottom: 0;
+        }
+        .table thead th {
+            background-color: #fafafa;
+            border-bottom: 2px solid #f0f0f0;
+            font-weight: 600;
+            color: #262626;
+            font-size: 14px;
+            padding: 12px 16px;
+        }
+        .table tbody td {
+            padding: 14px 16px;
+            vertical-align: middle;
+            font-size: 14px;
+        }
+        .table tbody tr:hover {
+            background-color: #f8f9fa;
+        }
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 12px;
+        }
+        .status-success {
+            background-color: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+        .status-failure {
+            background-color: #fff2f0;
+            color: #f5222d;
+            border: 1px solid #ffccc7;
+        }
+        .status-timeout {
+            background-color: #fff7e6;
+            color: #fa8c16;
+            border: 1px solid #ffd591;
+        }
+        .status-enabled {
+            background-color: #f6ffed;
+            color: #52c41a;
+            border: 1px solid #b7eb8f;
+        }
+        .status-disabled {
+            background-color: #f5f5f5;
+            color: #8c8c8c;
+            border: 1px solid #d9d9d9;
+        }
+        .type-badge {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: 500;
+            font-size: 12px;
+        }
+        .type-api {
+            background-color: #e6f7ff;
+            color: #1890ff;
+            border: 1px solid #91d5ff;
+        }
+        .type-command {
+            background-color: #fff7e6;
+            color: #fa8c16;
+            border: 1px solid #ffd591;
+        }
+        .btn-action {
+            padding: 6px 12px;
+            font-size: 12px;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 4px;
+        }
+        .btn-primary-custom {
+            background: #1890ff;
+            color: white;
+        }
+        .btn-primary-custom:hover {
+            background: #096dd9;
+        }
+        .btn-success-custom {
+            background: #f6ffed;
+            color: #52c41a;
+        }
+        .btn-success-custom:hover {
+            background: #d9f7be;
+        }
+        .btn-danger-custom {
+            background: #fff2f0;
+            color: #f5222d;
+        }
+        .btn-danger-custom:hover {
+            background: #fff1f0;
+        }
+        .btn-warning-custom {
+            background: #fff7e6;
+            color: #fa8c16;
+        }
+        .btn-warning-custom:hover {
+            background: #ffe7ba;
+        }
+        body.in-iframe .sidebar {
+            display: none !important;
+        }
+        body.in-iframe .main-content {
+            margin-left: 0 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-header">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h3><i class="fas fa-tasks"></i> 服务监测任务</h3>
+                <p>管理服务 "<span th:text="${service.serviceName}">服务</span>" 的监测任务</p>
+            </div>
+            <button class="btn btn-light" onclick="showAddTaskModal()">
+                <i class="fas fa-plus"></i> 添加监测任务
+            </button>
+        </div>
+    </div>
+
+    <div class="service-info">
+        <div class="row">
+            <div class="col-md-3">
+                <strong>服务名称:</strong> <span th:text="${service.serviceName}">-</span>
+            </div>
+            <div class="col-md-3">
+                <strong>服务编码:</strong> <span th:text="${service.serviceCode}">-</span>
+            </div>
+            <div class="col-md-3">
+                <strong>服务状态:</strong>
+                <span class="status-badge" th:classappend="${service.status == 'running' ? 'status-success' : service.status == 'error' ? 'status-failure' : 'status-disabled'}"
+                      th:text="${service.status == 'running' ? '运行中' : service.status == 'error' ? '异常' : service.status == 'stopped' ? '已停止' : '未知'}">
+                </span>
+            </div>
+            <div class="col-md-3">
+                <strong>部署路径:</strong> <span th:text="${service.deployPath != null ? service.deployPath : '-'}">-</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <span><i class="fas fa-list"></i> 监测任务列表</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>任务名称</th>
+                            <th>监测类型</th>
+                            <th>监测频率(秒)</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="taskTableBody">
+                        <tr th:if="${#lists.isEmpty(configs)}">
+                            <td colspan="5" class="text-center text-muted" style="padding: 40px;">
+                                暂无监测任务，点击"添加监测任务"创建
+                            </td>
+                        </tr>
+                        <tr th:each="task : ${configs}">
+                            <td>
+                                <strong th:text="${task.name}">-</strong>
+                                <br><small class="text-muted" th:text="${task.description}"></small>
+                            </td>
+                            <td>
+                                <span class="type-badge" th:classappend="${task.monitorType == 'api' ? 'type-api' : 'type-command'}"
+                                      th:text="${task.monitorType == 'api' ? 'API监测' : '命令监测'}">-</span>
+                            </td>
+                            <td th:text="${task.checkInterval != null ? task.checkInterval : 60}">60</td>
+                            <td>
+                                <span class="status-badge" th:classappend="${task.enabled ? 'status-enabled' : 'status-disabled'}"
+                                      th:text="${task.enabled ? '启用' : '禁用'}">-</span>
+                            </td>
+                            <td>
+                                <button class="btn-action btn-success-custom" th:attr="onclick='executeTask(' + ${task.id} + ')'">
+                                    <i class="fas fa-play"></i> 执行
+                                </button>
+                                <button class="btn-action btn-warning-custom" th:attr="onclick='toggleTask(' + ${task.id} + ')'">
+                                    <i class="fas fa-toggle-on"></i> <span th:text="${task.enabled ? '停用' : '启用'}">切换</span>
+                                </button>
+                                <button class="btn-action btn-danger-custom" th:attr="onclick='deleteTask(' + ${task.id} + ')'">
+                                    <i class="fas fa-trash"></i> 删除
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <span><i class="fas fa-history"></i> 最新监测结果</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>任务名称</th>
+                            <th>状态</th>
+                            <th>响应时间(ms)</th>
+                            <th>检查时间</th>
+                            <th>错误信息</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultTableBody">
+                        <tr th:if="${#lists.isEmpty(results)}">
+                            <td colspan="5" class="text-center text-muted" style="padding: 40px;">
+                                暂无监测结果
+                            </td>
+                        </tr>
+                        <tr th:each="result : ${results}">
+                            <td th:text="${result.monitorConfig != null ? result.monitorConfig.name : '-'}">-</td>
+                            <td>
+                                <span class="status-badge" th:classappend="${result.status == 'success' ? 'status-success' : result.status == 'failure' ? 'status-failure' : 'status-timeout'}"
+                                      th:text="${result.status == 'success' ? '成功' : result.status == 'failure' ? '失败' : result.status == 'timeout' ? '超时' : result.status}">-</span>
+                            </td>
+                            <td th:text="${result.responseTime != null ? result.responseTime : '-'}">-</td>
+                            <td th:text="${result.checkTime != null ? #dates.format(result.checkTime, 'yyyy-MM-dd HH:mm:ss') : '-'}">-</td>
+                            <td th:text="${result.errorMessage != null ? result.errorMessage : '-'}">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="taskModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">添加监测任务</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="taskForm">
+                        <input type="hidden" id="taskId">
+                        <input type="hidden" id="serviceId" th:value="${service.id}">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">任务名称 *</label>
+                                <input type="text" class="form-control" id="taskName" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">监测类型 *</label>
+                                <select class="form-select" id="monitorType" required onchange="toggleTypeFields()">
+                                    <option value="api">API监测</option>
+                                    <option value="command">命令监测</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">监测频率(秒) *</label>
+                                <input type="number" class="form-control" id="checkInterval" value="60" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">超时时间(毫秒)</label>
+                                <input type="number" class="form-control" id="timeout" value="30000">
+                            </div>
+                        </div>
+                        <div id="apiFields">
+                            <div class="mb-3">
+                                <label class="form-label">API URL *</label>
+                                <input type="text" class="form-control" id="apiUrl" placeholder="http://localhost:8080/actuator/health">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">HTTP方法</label>
+                                    <select class="form-select" id="apiMethod">
+                                        <option value="GET">GET</option>
+                                        <option value="POST">POST</option>
+                                        <option value="PUT">PUT</option>
+                                        <option value="DELETE">DELETE</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">期望状态码</label>
+                                    <input type="text" class="form-control" id="expectedStatusCode" placeholder="200">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">期望内容</label>
+                                    <input type="text" class="form-control" id="expectedContent" placeholder="UP">
+                                </div>
+                            </div>
+                        </div>
+                        <div id="commandFields" style="display: none;">
+                            <div class="mb-3">
+                                <label class="form-label">命令 *</label>
+                                <input type="text" class="form-control" id="checkCommand" placeholder="systemctl status myapp">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">期望返回码</label>
+                                    <input type="text" class="form-control" id="expectedReturnCode" placeholder="0">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">期望输出内容</label>
+                                    <input type="text" class="form-control" id="expectedOutput" placeholder="running">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">描述</label>
+                            <textarea class="form-control" id="description" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="enabled" checked>
+                                <label class="form-check-label" for="enabled">
+                                    启用任务
+                                </label>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveTask()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="resultModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">执行结果</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="resultContent">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/static/js/jquery-3.6.4.min.js}"></script>
+    <script th:src="@{/static/js/bootstrap.bundle.min.js}"></script>
+    <script>
+        let taskModal;
+        let resultModal;
+        const serviceId = [[${service.id}]];
+
+        if (window.self !== window.top) {
+            document.body.classList.add('in-iframe');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            taskModal = new bootstrap.Modal(document.getElementById('taskModal'));
+            resultModal = new bootstrap.Modal(document.getElementById('resultModal'));
+        });
+
+        function toggleTypeFields() {
+            const type = document.getElementById('monitorType').value;
+            document.getElementById('apiFields').style.display = type === 'api' ? 'block' : 'none';
+            document.getElementById('commandFields').style.display = type === 'command' ? 'block' : 'none';
+        }
+
+        function showAddTaskModal() {
+            document.getElementById('modalTitle').textContent = '添加监测任务';
+            document.getElementById('taskForm').reset();
+            document.getElementById('taskId').value = '';
+            document.getElementById('checkInterval').value = '60';
+            document.getElementById('timeout').value = '30000';
+            document.getElementById('enabled').checked = true;
+            toggleTypeFields();
+            taskModal.show();
+        }
+
+        function saveTask() {
+            const monitorType = document.getElementById('monitorType').value;
+            const task = {
+                name: document.getElementById('taskName').value,
+                monitorType: monitorType,
+                service: { id: serviceId },
+                checkInterval: parseInt(document.getElementById('checkInterval').value) || 60,
+                timeout: parseInt(document.getElementById('timeout').value) || 30000,
+                description: document.getElementById('description').value,
+                enabled: document.getElementById('enabled').checked
+            };
+
+            if (monitorType === 'api') {
+                task.apiUrl = document.getElementById('apiUrl').value;
+                task.apiMethod = document.getElementById('apiMethod').value;
+                task.expectedStatusCode = document.getElementById('expectedStatusCode').value;
+                task.expectedContent = document.getElementById('expectedContent').value;
+            } else {
+                task.checkCommand = document.getElementById('checkCommand').value;
+                task.expectedReturnCode = document.getElementById('expectedReturnCode').value;
+                task.expectedOutput = document.getElementById('expectedOutput').value;
+            }
+
+            fetch('/filemanager/monitor-task/api/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(task)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    taskModal.hide();
+                    location.reload();
+                } else {
+                    alert(result.message || '保存失败');
+                }
+            });
+        }
+
+        function executeTask(id) {
+            if (!confirm('确定要立即执行此任务吗？')) return;
+
+            fetch('/filemanager/monitor-task/api/execute/' + id, { method: 'POST' })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        const r = result.result;
+                        const statusText = r.status === 'success' ? '成功' : (r.status === 'timeout' ? '超时' : '失败');
+                        document.getElementById('resultContent').innerHTML = `
+                            <div class="alert alert-${r.status === 'success' ? 'success' : 'danger'}">
+                                <h5>执行结果: ${statusText}</h5>
+                                <p>响应时间: ${r.responseTime || 0}ms</p>
+                                <p>执行时间: ${r.executionTime || 0}ms</p>
+                                ${r.errorMessage ? '<p>错误信息: ' + r.errorMessage + '</p>' : ''}
+                            </div>
+                        `;
+                    } else {
+                        document.getElementById('resultContent').innerHTML = `
+                            <div class="alert alert-danger">
+                                <h5>执行失败</h5>
+                                <p>${result.message || '未知错误'}</p>
+                            </div>
+                        `;
+                    }
+                    resultModal.show();
+                });
+        }
+
+        function toggleTask(id) {
+            fetch('/filemanager/monitor-task/api/toggle/' + id, { method: 'POST' })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        location.reload();
+                    } else {
+                        alert(result.message || '操作失败');
+                    }
+                });
+        }
+
+        function deleteTask(id) {
+            if (!confirm('确定要删除此任务吗？此操作不可恢复。')) return;
+
+            fetch('/filemanager/monitor-task/api/delete/' + id, { method: 'POST' })
+                .then(response => response.json())
+                .then(result => {
+                    if (result.success) {
+                        location.reload();
+                    } else {
+                        alert(result.message || '删除失败');
+                    }
+                });
+        }
+    </script>
+</body>
+</html>
