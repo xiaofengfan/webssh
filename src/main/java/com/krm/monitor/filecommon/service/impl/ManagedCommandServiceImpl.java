@@ -19,6 +19,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Collections;
 
 @Service
 public class ManagedCommandServiceImpl implements ManagedCommandService {
@@ -394,7 +395,7 @@ public class ManagedCommandServiceImpl implements ManagedCommandService {
     public List<CommandPublishRecord> getPublishRecords(Long commandId) {
         ManagedCommand command = managedCommandRepository.findById(commandId).orElse(null);
         if (command == null) {
-            return List.of();
+            return Collections.emptyList();
         }
         return commandPublishRecordRepository.findByCommandOrderByPublishTimeDesc(command);
     }
@@ -465,7 +466,7 @@ public class ManagedCommandServiceImpl implements ManagedCommandService {
         if (commandDefinition == null || commandDefinition.trim().isEmpty()) {
             Map<String, Object> error = new HashMap<>();
             error.put("valid", false);
-            error.put("errors", List.of("命令定义不能为空"));
+            error.put("errors", Collections.singletonList("命令定义不能为空"));
             return error;
         }
         return shellValidationService.validateSyntax(commandDefinition);

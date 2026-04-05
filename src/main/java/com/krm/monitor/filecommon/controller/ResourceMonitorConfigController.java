@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
 
 @Controller
 @RequestMapping("/resource-monitor")
@@ -146,6 +147,11 @@ public class ResourceMonitorConfigController {
     @GetMapping("/api/types")
     @ResponseBody
     public ResponseEntity<List<String>> getMonitorTypes() {
-        return ResponseEntity.ok(List.of("API", "COMMAND", "PORT", "PROCESS"));
+        List<String> types = new ArrayList<>();
+        types.add("API");
+        types.add("COMMAND");
+        types.add("PORT");
+        types.add("PROCESS");
+        return ResponseEntity.ok(types);
     }
 }

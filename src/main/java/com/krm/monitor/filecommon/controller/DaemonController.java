@@ -29,6 +29,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Collections;
 import java.util.stream.Collectors;
 
 @Controller
@@ -104,25 +105,25 @@ public class DaemonController {
             List<DaemonLog> logs = daemonLogService.getLogsByServiceId(serviceId, 1000);
             int fromIndex = page * size;
             int toIndex = Math.min(fromIndex + size, logs.size());
-            List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : List.of();
+            List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : Collections.emptyList();
             logPage = new org.springframework.data.domain.PageImpl<>(pageContent, org.springframework.data.domain.PageRequest.of(page, size), logs.size());
         } else if (logType != null && !logType.isEmpty()) {
             List<DaemonLog> logs = daemonLogService.getLogsByLogType(logType, 1000);
             int fromIndex = page * size;
             int toIndex = Math.min(fromIndex + size, logs.size());
-            List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : List.of();
+            List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : Collections.emptyList();
             logPage = new org.springframework.data.domain.PageImpl<>(pageContent, org.springframework.data.domain.PageRequest.of(page, size), logs.size());
         } else if (logLevel != null && !logLevel.isEmpty()) {
             List<DaemonLog> logs = daemonLogService.getLogsByLogLevel(logLevel, 1000);
             int fromIndex = page * size;
             int toIndex = Math.min(fromIndex + size, logs.size());
-            List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : List.of();
+            List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : Collections.emptyList();
             logPage = new org.springframework.data.domain.PageImpl<>(pageContent, org.springframework.data.domain.PageRequest.of(page, size), logs.size());
         } else {
             List<DaemonLog> logs = daemonLogService.getRecentLogs(1000);
             int fromIndex = page * size;
             int toIndex = Math.min(fromIndex + size, logs.size());
-            List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : List.of();
+            List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : Collections.emptyList();
             logPage = new org.springframework.data.domain.PageImpl<>(pageContent, org.springframework.data.domain.PageRequest.of(page, size), logs.size());
         }
 
@@ -203,7 +204,7 @@ public class DaemonController {
 
         int fromIndex = page * size;
         int toIndex = Math.min(fromIndex + size, logs.size());
-        List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : List.of();
+        List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : Collections.emptyList();
 
         return new org.springframework.data.domain.PageImpl<>(pageContent, pageRequest, logs.size());
     }
@@ -220,7 +221,7 @@ public class DaemonController {
 
         int fromIndex = page * size;
         int toIndex = Math.min(fromIndex + size, logs.size());
-        List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : List.of();
+        List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : Collections.emptyList();
 
         return new org.springframework.data.domain.PageImpl<>(pageContent, pageRequest, logs.size());
     }
@@ -237,7 +238,7 @@ public class DaemonController {
 
         int fromIndex = page * size;
         int toIndex = Math.min(fromIndex + size, logs.size());
-        List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : List.of();
+        List<DaemonLog> pageContent = fromIndex < logs.size() ? logs.subList(fromIndex, toIndex) : Collections.emptyList();
 
         return new org.springframework.data.domain.PageImpl<>(pageContent, pageRequest, logs.size());
     }
@@ -292,10 +293,10 @@ public class DaemonController {
         AppNode node = appNodeService.getNodeById(id);
         HandlingRecord record = disposalService.executeRestart(node);
 
-        return Map.of(
-            "success", "success".equals(record.getStatus()),
-            "message", "success".equals(record.getStatus()) ? "节点重启成功" : "节点重启失败: " + record.getErrorMessage()
-        );
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", "success".equals(record.getStatus()));
+        result.put("message", "success".equals(record.getStatus()) ? "节点重启成功" : "节点重启失败: " + record.getErrorMessage());
+        return result;
     }
 
     @PostMapping("/executeMonitor/{id}")
@@ -310,10 +311,10 @@ public class DaemonController {
             successCount == results.size() ? DaemonLog.RESULT_SUCCESS :
                 (successCount > 0 ? DaemonLog.RESULT_PARTIAL : DaemonLog.RESULT_FAILURE));
 
-        return Map.of(
-            "success", successCount == results.size(),
-            "message", resultMsg
-        );
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", successCount == results.size());
+        result.put("message", resultMsg);
+        return result;
     }
 
     @GetMapping("/api/statusCounts")
@@ -325,11 +326,11 @@ public class DaemonController {
         long errorCount = services.stream().filter(s -> "error".equals(s.getStatus())).count();
         long stoppedCount = services.stream().filter(s -> "stopped".equals(s.getStatus())).count();
 
-        return Map.of(
-            "running", runningCount,
-            "error", errorCount,
-            "stopped", stoppedCount
-        );
+        Map<String, Long> result = new HashMap<>();
+        result.put("running", runningCount);
+        result.put("error", errorCount);
+        result.put("stopped", stoppedCount);
+        return result;
     }
 
     @GetMapping("/api/metrics")

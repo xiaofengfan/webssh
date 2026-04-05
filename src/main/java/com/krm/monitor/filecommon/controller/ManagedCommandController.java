@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Collections;
 
 @Controller
 @RequestMapping("/managed-command")
@@ -241,7 +242,7 @@ public class ManagedCommandController {
             logger.error("Error validating command", e);
             Map<String, Object> error = new HashMap<>();
             error.put("valid", false);
-            error.put("errors", List.of("验证失败: " + e.getMessage()));
+            error.put("errors", Collections.singletonList("验证失败: " + e.getMessage()));
             return error;
         }
     }
